@@ -1,0 +1,57 @@
+package com.argental.finance.data.local.converter
+
+import androidx.room.TypeConverter
+import com.argental.finance.domain.model.AccountType
+import com.argental.finance.domain.model.EconomicClassification
+import com.argental.finance.domain.model.FlowType
+import com.argental.finance.domain.model.LedgerAccountKind
+import com.argental.finance.domain.model.LedgerDirection
+import com.argental.finance.domain.model.RecurrenceFrequency
+import com.argental.finance.domain.model.TransactionOrigin
+
+class ArgentalTypeConverters {
+
+    @TypeConverter
+    fun fromAccountType(value: AccountType): String = value.name
+
+    @TypeConverter
+    fun toAccountType(value: String): AccountType = AccountType.valueOf(value)
+
+    @TypeConverter
+    fun fromFlowType(value: FlowType): String = value.name
+
+    @TypeConverter
+    fun toFlowType(value: String): FlowType = FlowType.valueOf(value)
+
+    @TypeConverter
+    fun fromEconomicClassification(value: EconomicClassification?): String? = value?.name
+
+    @TypeConverter
+    fun toEconomicClassification(value: String?): EconomicClassification? =
+        value?.let { EconomicClassification.valueOf(it) }
+
+    @TypeConverter
+    fun fromLedgerDirection(value: LedgerDirection): String = value.name
+
+    @TypeConverter
+    fun toLedgerDirection(value: String): LedgerDirection = LedgerDirection.valueOf(value)
+
+    @TypeConverter
+    fun fromLedgerAccountKind(value: LedgerAccountKind): String = value.name
+
+    @TypeConverter
+    fun toLedgerAccountKind(value: String): LedgerAccountKind = LedgerAccountKind.valueOf(value)
+
+    @TypeConverter
+    fun fromTransactionOrigin(value: TransactionOrigin): String = value.name
+
+    @TypeConverter
+    fun toTransactionOrigin(value: String): TransactionOrigin = TransactionOrigin.valueOf(value)
+
+    @TypeConverter
+    fun fromRecurrenceFrequency(value: RecurrenceFrequency): String = value.name
+
+    @TypeConverter
+    fun toRecurrenceFrequency(value: String): RecurrenceFrequency =
+        RecurrenceFrequency.valueOf(value)
+}
