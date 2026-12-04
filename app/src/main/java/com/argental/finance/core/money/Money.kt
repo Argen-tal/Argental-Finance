@@ -58,6 +58,8 @@ value class Money(val minorUnits: Long) : Comparable<Money> {
             }
             if (unsigned.isEmpty()) return null
 
+            if (currency.decimalPlaces == 0 && unsigned.contains('.')) return null
+
             val parts = unsigned.split('.')
             if (parts.size > 2) return null
 
