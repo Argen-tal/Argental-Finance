@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.argental.finance.ui.screens.accounts.AccountsScreen
 import com.argental.finance.ui.screens.analytics.AnalyticsScreen
+import com.argental.finance.ui.screens.categories.CategoriesScreen
 import com.argental.finance.ui.screens.home.HomeScreen
 import com.argental.finance.ui.screens.quickadd.QuickAddShellScreen
 import com.argental.finance.ui.screens.transactions.TransactionsScreen
@@ -25,7 +26,13 @@ fun ArgentalNavHost(
             HomeScreen()
         }
         composable(route = BottomNavDestination.Transactions.route) {
-            TransactionsScreen()
+            TransactionsScreen(
+                onOpenCategories = {
+                    navController.navigate(CategoriesRoute.route) {
+                        launchSingleTop = true
+                    }
+                }
+            )
         }
         composable(route = BottomNavDestination.Analytics.route) {
             AnalyticsScreen()
@@ -36,6 +43,11 @@ fun ArgentalNavHost(
         composable(route = QuickAddRoute.route) {
             QuickAddShellScreen(
                 onClose = { navController.popBackStack() }
+            )
+        }
+        composable(route = CategoriesRoute.route) {
+            CategoriesScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
     }
