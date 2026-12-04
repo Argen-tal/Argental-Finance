@@ -288,6 +288,9 @@ class AccountRepositoryTest {
             override suspend fun insertCategories(categories: List<CategoryEntity>) {}
             override suspend fun updateCategory(category: CategoryEntity) { categories[category.id] = category }
             override suspend fun setArchived(categoryId: String, isArchived: Boolean) {}
+            override suspend fun deleteCategoryById(categoryId: String) {
+                categories.remove(categoryId)
+            }
         }
 
         val transactionDao = object : TransactionDao {
