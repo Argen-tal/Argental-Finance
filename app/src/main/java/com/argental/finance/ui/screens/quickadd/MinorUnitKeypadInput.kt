@@ -89,6 +89,28 @@ object MinorUnitKeypadInput {
 
     fun clear(): String = ""
 
+    fun fromMoney(
+        money: Money,
+        currency: SupportedCurrency
+    ): String {
+        val absMinor = if (money.minorUnits < 0L) {
+            java.lang.Math.negateExact(money.minorUnits)
+        } else {
+            money.minorUnits
+        }
+        if (absMinor == 0L) return ""
+        if (currency.decimalPlaces == 0) return absMinor.toString()
+
+        val major = absMinor / currency.minorUnitsPerMajor
+        val minor = absMinor % currency.minorUnitsPerMajor
+        return if (minor == 0L) {
+            major.toString()
+        } else {
+            val paddedMinor = minor.toString().padStart(currency.decimalPlaces, '0')
+            "$major.$paddedMinor"
+        }
+    }
+
     fun parseToMoneyOrNull(
         rawInput: String,
         currency: SupportedCurrency
