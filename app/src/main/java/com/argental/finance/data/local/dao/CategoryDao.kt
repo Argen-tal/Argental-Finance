@@ -53,4 +53,7 @@ interface CategoryDao {
 
     @Query("UPDATE categories SET isArchived = :isArchived WHERE id = :categoryId")
     suspend fun setArchived(categoryId: String, isArchived: Boolean)
+
+    @Query("DELETE FROM categories WHERE id = :categoryId")
+    suspend fun deleteCategoryById(categoryId: String)
 }
