@@ -9,7 +9,7 @@ import com.argental.finance.ui.screens.accounts.AccountsScreen
 import com.argental.finance.ui.screens.analytics.AnalyticsScreen
 import com.argental.finance.ui.screens.categories.CategoriesScreen
 import com.argental.finance.ui.screens.home.HomeScreen
-import com.argental.finance.ui.screens.quickadd.QuickAddShellScreen
+import com.argental.finance.ui.screens.quickadd.QuickAddScreen
 import com.argental.finance.ui.screens.transactions.TransactionsScreen
 
 @Composable
@@ -41,7 +41,7 @@ fun ArgentalNavHost(
             AccountsScreen()
         }
         composable(route = QuickAddRoute.route) {
-            QuickAddShellScreen(
+            QuickAddScreen(
                 onClose = { navController.popBackStack() }
             )
         }
