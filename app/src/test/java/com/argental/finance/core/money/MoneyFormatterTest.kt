@@ -14,6 +14,17 @@ class MoneyFormatterTest {
     }
 
     @Test
+    fun `formats zero-decimal and three-decimal currencies accurately`() {
+        assertEquals("¥1,500", MoneyFormatter.format(Money(1_500L), SupportedCurrency.JPY))
+        assertEquals("-¥500", MoneyFormatter.format(Money(-500L), SupportedCurrency.JPY))
+        assertEquals("CFA 25,000", MoneyFormatter.format(Money(25_000L), SupportedCurrency.XOF))
+
+        assertEquals("KD 12.345", MoneyFormatter.format(Money(12_345L), SupportedCurrency.KWD))
+        assertEquals("KD 12.050", MoneyFormatter.format(Money(12_050L), SupportedCurrency.KWD))
+        assertEquals("KD 12", MoneyFormatter.format(Money(12_000L), SupportedCurrency.KWD, omitZeroDecimals = true))
+    }
+
+    @Test
     fun `supports explicit plus sign when requested`() {
         assertEquals("+₦500.00", MoneyFormatter.format(Money(50_000L), showPlusSign = true))
         assertEquals("₦0.00", MoneyFormatter.format(Money.ZERO, showPlusSign = true))
