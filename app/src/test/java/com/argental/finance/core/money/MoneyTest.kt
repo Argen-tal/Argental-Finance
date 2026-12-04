@@ -33,6 +33,17 @@ class MoneyTest {
     }
 
     @Test
+    fun `parseDecimalInput handles zero-decimal and three-decimal currencies accurately`() {
+        assertEquals(Money(1_500L), Money.parseDecimalInput("1,500", SupportedCurrency.JPY))
+        assertNull(Money.parseDecimalInput("1500.", SupportedCurrency.JPY))
+        assertNull(Money.parseDecimalInput("1500.5", SupportedCurrency.JPY))
+
+        assertEquals(Money(12_345L), Money.parseDecimalInput("12.345", SupportedCurrency.KWD))
+        assertEquals(Money(12_300L), Money.parseDecimalInput("12.3", SupportedCurrency.KWD))
+        assertNull(Money.parseDecimalInput("12.3456", SupportedCurrency.KWD))
+    }
+
+    @Test
     fun `parseDecimalInput rejects invalid or over-precise inputs`() {
         assertNull(Money.parseDecimalInput(""))
         assertNull(Money.parseDecimalInput("   "))
