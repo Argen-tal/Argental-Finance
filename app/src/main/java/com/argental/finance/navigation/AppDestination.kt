@@ -46,3 +46,7 @@ enum class BottomNavDestination(
 object QuickAddRoute {
     const val route: String = "quick_add"
 }
+
+object CategoriesRoute {
+    const val route: String = "categories"
+}
