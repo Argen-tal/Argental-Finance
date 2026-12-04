@@ -89,4 +89,7 @@ interface AccountDao {
         isArchived: Boolean,
         updatedAtEpochMillis: Long
     )
+
+    @Query("DELETE FROM accounts WHERE id = :accountId")
+    suspend fun deleteAccountById(accountId: String)
 }
