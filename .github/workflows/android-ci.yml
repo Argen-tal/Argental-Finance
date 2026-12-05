@@ -26,11 +26,17 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
-      - name: Run unit tests and build debug APK
-        run: gradle testDebugUnitTest assembleDebug
+      - name: Run unit tests and build debug and perf APKs
+        run: gradle testDebugUnitTest assembleDebug assemblePerf
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: argental-finance-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload perf APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: argental-finance-perf-apk
+          path: app/build/outputs/apk/perf/app-perf.apk
