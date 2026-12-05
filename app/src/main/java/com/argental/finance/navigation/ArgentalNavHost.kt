@@ -1,5 +1,11 @@
 package com.argental.finance.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -34,6 +40,10 @@ fun ArgentalNavHost(
     NavHost(
         navController = navController,
         startDestination = BottomNavDestination.Home.route,
+        enterTransition = { fadeIn(animationSpec = tween(durationMillis = 180)) },
+        exitTransition = { fadeOut(animationSpec = tween(durationMillis = 160)) },
+        popEnterTransition = { fadeIn(animationSpec = tween(durationMillis = 180)) },
+        popExitTransition = { fadeOut(animationSpec = tween(durationMillis = 160)) },
         modifier = modifier
     ) {
         composable(route = BottomNavDestination.Home.route) {
@@ -62,12 +72,61 @@ fun ArgentalNavHost(
         composable(route = BottomNavDestination.Accounts.route) {
             AccountsScreen()
         }
-        composable(route = QuickAddRoute.route) {
+        composable(
+            route = QuickAddRoute.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(durationMillis = 200)) +
+                    slideInVertically(animationSpec = tween(durationMillis = 240)) { it / 6 }
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(durationMillis = 180)) +
+                    slideOutVertically(animationSpec = tween(durationMillis = 220)) { it / 6 }
+            },
+            popEnterTransition = { fadeIn(animationSpec = tween(durationMillis = 180)) },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(durationMillis = 180)) +
+                    slideOutVertically(animationSpec = tween(durationMillis = 220)) { it / 6 }
+            }
+        ) {
             QuickAddScreen(
                 onClose = { navController.popBackStack() }
             )
         }
-        composable(route = CategoriesRoute.route) {
+        composable(
+            route = CategoriesRoute.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(durationMillis = 200)) +
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                        animationSpec = tween(durationMillis = 220),
+                        initialOffset = { it / 4 }
+                    )
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(durationMillis = 160)) +
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 200),
+                        targetOffset = { it / 4 }
+                    )
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(durationMillis = 180)) +
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 200),
+                        initialOffset = { it / 4 }
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(durationMillis = 160)) +
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 220),
+                        targetOffset = { it / 4 }
+                    )
+            }
+        ) {
             CategoriesScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
@@ -79,7 +138,39 @@ fun ArgentalNavHost(
                     type = NavType.BoolType
                     defaultValue = false
                 }
-            )
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(durationMillis = 200)) +
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                        animationSpec = tween(durationMillis = 220),
+                        initialOffset = { it / 4 }
+                    )
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(durationMillis = 160)) +
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 200),
+                        targetOffset = { it / 4 }
+                    )
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(durationMillis = 180)) +
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 200),
+                        initialOffset = { it / 4 }
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(durationMillis = 160)) +
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 220),
+                        targetOffset = { it / 4 }
+                    )
+            }
         ) { backStackEntry ->
             val fromHome = backStackEntry.arguments?.getBoolean(OnboardingRoute.argFromHome) ?: false
             OnboardingScreen(
