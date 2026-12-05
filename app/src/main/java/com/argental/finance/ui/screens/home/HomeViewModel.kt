@@ -301,4 +301,4 @@ class HomeViewModel @Inject constructor(
     private companion object {
         const val LATEST_LIMIT = 5
     }
-}lue = _selectedYearMonth.value.minusMonths(1)
+}
