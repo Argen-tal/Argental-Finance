@@ -1,5 +1,13 @@
 package com.argental.finance.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -14,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -31,15 +40,28 @@ fun ArgentalScaffold(
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    val isTopLevelDestination = BottomNavDestination.entries.any { destination ->
-        currentDestination?.hierarchy?.any { it.route == destination.route } == true
-    }
+    val isTopLevelDestination = currentDestination == null ||
+        BottomNavDestination.entries.any { destination ->
+            currentDestination.hierarchy.any { it.route == destination.route }
+        }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (isTopLevelDestination) {
+            AnimatedVisibility(
+                visible = isTopLevelDestination,
+                enter = fadeIn(animationSpec = tween(durationMillis = 180)) +
+                    expandVertically(
+                        animationSpec = tween(durationMillis = 200),
+                        expandFrom = Alignment.Top
+                    ),
+                exit = fadeOut(animationSpec = tween(durationMillis = 140)) +
+                    shrinkVertically(
+                        animationSpec = tween(durationMillis = 200),
+                        shrinkTowards = Alignment.Top
+                    )
+            ) {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp
@@ -88,9 +110,25 @@ fun ArgentalScaffold(
             }
         },
         floatingActionButton = {
-            if (isTopLevelDestination) {
+            AnimatedVisibility(
+                visible = isTopLevelDestination,
+                enter = fadeIn(animationSpec = tween(durationMillis = 180)) +
+                    scaleIn(
+                        initialScale = 0.85f,
+                        animationSpec = tween(durationMillis = 180)
+                    ),
+                exit = fadeOut(animationSpec = tween(durationMillis = 120)) +
+                    scaleOut(
+                        targetScale = 0.85f,
+                        animationSpec = tween(durationMillis = 120)
+                    )
+            ) {
                 FloatingActionButton(
-                    onClick = { navController.navigate(QuickAddRoute.route) },
+                    onClick = {
+                        navController.navigate(QuickAddRoute.route) {
+                            launchSingleTop = true
+                        }
+                    },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
