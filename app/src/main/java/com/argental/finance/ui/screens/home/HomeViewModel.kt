@@ -5,13 +5,23 @@ import androidx.lifecycle.viewModelScope
 import com.argental.finance.core.money.Money
 import com.argental.finance.core.money.SupportedCurrency
 import com.argental.finance.core.time.TimeProvider
+import com.argental.finance.data.local.entity.AccountEntity
+import com.argental.finance.data.local.entity.BudgetProfileEntity
+import com.argental.finance.data.local.entity.TransactionEntity
 import com.argental.finance.data.repository.AccountRepository
+import com.argental.finance.data.repository.BudgetProfileRepository
 import com.argental.finance.data.repository.CategoryRepository
+import com.argental.finance.data.repository.FinancialCyclePreferences
+import com.argental.finance.data.repository.FinancialCyclePreferencesStore
 import com.argental.finance.data.repository.TransactionRepository
 import com.argental.finance.domain.accounting.AccountPositionSummary
 import com.argental.finance.domain.accounting.HomeRecentTransactionItem
 import com.argental.finance.domain.accounting.MonthlyPulseCalculator
 import com.argental.finance.domain.accounting.MonthlyPulseSummary
+import com.argental.finance.domain.accounting.SafeDailySpendCalculator
+import com.argental.finance.domain.accounting.SafeDailySpendResult
+import com.argental.finance.domain.accounting.SafeDailySpendUnavailableReason
+import com.argental.finance.domain.model.BudgetPayFrequency
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
 import java.time.YearMonth
@@ -33,6 +44,14 @@ data class HomeUiState(
     val selectedYearMonth: YearMonth = YearMonth.now(),
     val todayEpochDay: Long = 0L,
     val hasActiveAccounts: Boolean = false,
+    val shouldLaunchFirstTimeOnboarding: Boolean = false,
+    val safeDailySpend: SafeDailySpendResult = SafeDailySpendResult.Unavailable(
+        period = SafeDailySpendCalculator.resolvePeriod(
+            todayEpochDay = 0L,
+            preferences = FinancialCyclePreferences(payFrequency = BudgetPayFrequency.MONTHLY_CALENDAR)
+        ),
+        reason = SafeDailySpendUnavailableReason.NO_BUDGET_PROFILE
+    ),
     val positionSummary: AccountPositionSummary = AccountPositionSummary(
         liquidCash = Money.ZERO,
         totalAssets = Money.ZERO,
@@ -66,6 +85,8 @@ class HomeViewModel @Inject constructor(
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     private val transactionRepository: TransactionRepository,
+    budgetProfileRepository: BudgetProfileRepository,
+    financialCyclePreferencesStore: FinancialCyclePreferencesStore,
     timeProvider: TimeProvider
 ) : ViewModel() {
 
@@ -85,6 +106,15 @@ class HomeViewModel @Inject constructor(
         transactionRepository.observeTransactionsInDateRange(startEpochDay, endEpochDay)
     }
 
+    private val activePeriodTransactions = financialCyclePreferencesStore.preferences
+        .map { prefs -> SafeDailySpendCalculator.resolvePeriod(todayEpochDay, prefs) }
+        .flatMapLatest { period ->
+            transactionRepository.observeTransactionsInDateRange(
+                startEpochDay = period.startEpochDay,
+                endEpochDay = period.endEpochDay
+            )
+        }
+
     private val accountBundle = combine(
         accountRepository.observePrimaryCurrency(),
         accountRepository.observeActivePositionSummary(),
@@ -95,44 +125,84 @@ class HomeViewModel @Inject constructor(
             currency = currency,
             positionSummary = positionSummary,
             hasActiveAccounts = activeAccounts.isNotEmpty(),
+            hasAnyAccounts = allAccounts.isNotEmpty(),
             allAccounts = allAccounts
+        )
+    }
+
+    private val budgetBundle = combine(
+        financialCyclePreferencesStore.preferences,
+        budgetProfileRepository.observeEffectiveBudgetProfile(currentYearMonth),
+        activePeriodTransactions
+    ) { cyclePrefs, budgetProfile, periodTransactions ->
+        BudgetSnapshotBundle(
+            cyclePreferences = cyclePrefs,
+            budgetProfile = budgetProfile,
+            periodTransactions = periodTransactions
+        )
+    }
+
+    private val transactionAndControlBundle = combine(
+        selectedMonthTransactions,
+        transactionRepository.observeAllTransactions(),
+        _selectedYearMonth,
+        _errorMessage
+    ) { monthTransactions, allTransactions, selectedMonth, explicitError ->
+        TransactionControlBundle(
+            monthTransactions = monthTransactions,
+            allTransactions = allTransactions,
+            selectedYearMonth = selectedMonth,
+            errorMessage = explicitError
         )
     }
 
     val uiState: StateFlow<HomeUiState> = combine(
         accountBundle,
         categoryRepository.observeAllCategories(),
-        selectedMonthTransactions,
-        transactionRepository.observeAllTransactions(),
-        combine(_selectedYearMonth, _errorMessage) { month, err -> month to err }
-    ) { accountsBundle, allCategories, monthTransactions, allTransactions, uiControls ->
-        val (selectedMonth, explicitError) = uiControls
+        budgetBundle,
+        transactionAndControlBundle
+    ) { accountsBundle, allCategories, budgetSnapshot, txControls ->
         val accountsById = accountsBundle.allAccounts.associateBy { it.id }
         val categoriesById = allCategories.associateBy { it.id }
 
         val pulse = MonthlyPulseCalculator.calculateMonthlyPulse(
-            monthTransactions = monthTransactions,
+            monthTransactions = txControls.monthTransactions,
             categoriesById = categoriesById
         )
 
         val latestFive = MonthlyPulseCalculator.buildLatestUnifiedTransactions(
-            allTransactions = allTransactions,
+            allTransactions = txControls.allTransactions,
             accountsById = accountsById,
             categoriesById = categoriesById,
             limit = LATEST_LIMIT
         )
 
+        val safeDailySpend = SafeDailySpendCalculator.calculate(
+            budgetProfile = budgetSnapshot.budgetProfile,
+            cyclePreferences = budgetSnapshot.cyclePreferences,
+            todayEpochDay = todayEpochDay,
+            periodTransactions = budgetSnapshot.periodTransactions,
+            categoriesById = categoriesById
+        )
+
+        // Existing users with accounts go straight to Home without forced onboarding.
+        val shouldLaunchOnboarding = !accountsBundle.hasAnyAccounts &&
+            budgetSnapshot.budgetProfile == null &&
+            !budgetSnapshot.cyclePreferences.onboardingCompletedOrDismissed
+
         HomeUiState(
             isLoading = false,
             primaryCurrency = accountsBundle.currency,
             currentYearMonth = currentYearMonth,
-            selectedYearMonth = selectedMonth,
+            selectedYearMonth = txControls.selectedYearMonth,
             todayEpochDay = todayEpochDay,
             hasActiveAccounts = accountsBundle.hasActiveAccounts,
+            shouldLaunchFirstTimeOnboarding = shouldLaunchOnboarding,
+            safeDailySpend = safeDailySpend,
             positionSummary = accountsBundle.positionSummary,
             monthlyPulse = pulse,
             latestTransactions = latestFive,
-            errorMessage = explicitError
+            errorMessage = txControls.errorMessage
         )
     }.catch { throwable ->
         emit(
@@ -151,7 +221,14 @@ class HomeViewModel @Inject constructor(
             isLoading = true,
             currentYearMonth = currentYearMonth,
             selectedYearMonth = currentYearMonth,
-            todayEpochDay = todayEpochDay
+            todayEpochDay = todayEpochDay,
+            safeDailySpend = SafeDailySpendResult.Unavailable(
+                period = SafeDailySpendCalculator.resolvePeriod(
+                    todayEpochDay = todayEpochDay,
+                    preferences = financialCyclePreferencesStore.preferences.value
+                ),
+                reason = SafeDailySpendUnavailableReason.NO_BUDGET_PROFILE
+            )
         )
     )
 
@@ -178,7 +255,21 @@ class HomeViewModel @Inject constructor(
         val currency: SupportedCurrency,
         val positionSummary: AccountPositionSummary,
         val hasActiveAccounts: Boolean,
-        val allAccounts: List<com.argental.finance.data.local.entity.AccountEntity>
+        val hasAnyAccounts: Boolean,
+        val allAccounts: List<AccountEntity>
+    )
+
+    private data class BudgetSnapshotBundle(
+        val cyclePreferences: FinancialCyclePreferences,
+        val budgetProfile: BudgetProfileEntity?,
+        val periodTransactions: List<TransactionEntity>
+    )
+
+    private data class TransactionControlBundle(
+        val monthTransactions: List<TransactionEntity>,
+        val allTransactions: List<TransactionEntity>,
+        val selectedYearMonth: YearMonth,
+        val errorMessage: String?
     )
 
     private companion object {
