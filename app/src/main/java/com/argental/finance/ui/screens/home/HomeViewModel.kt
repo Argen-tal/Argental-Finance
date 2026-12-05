@@ -14,6 +14,7 @@ import com.argental.finance.data.repository.CategoryRepository
 import com.argental.finance.data.repository.FinancialCyclePreferences
 import com.argental.finance.data.repository.FinancialCyclePreferencesStore
 import com.argental.finance.data.repository.TransactionRepository
+import com.argental.finance.di.DefaultDispatcher
 import com.argental.finance.domain.accounting.AccountPositionSummary
 import com.argental.finance.domain.accounting.HomeRecentTransactionItem
 import com.argental.finance.domain.accounting.MonthlyPulseCalculator
@@ -23,6 +24,8 @@ import com.argental.finance.domain.accounting.SafeDailySpendResult
 import com.argental.finance.domain.accounting.SafeDailySpendUnavailableReason
 import com.argental.finance.domain.model.BudgetPayFrequency
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
@@ -87,7 +91,8 @@ class HomeViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
     budgetProfileRepository: BudgetProfileRepository,
     financialCyclePreferencesStore: FinancialCyclePreferencesStore,
-    timeProvider: TimeProvider
+    timeProvider: TimeProvider,
+    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
     private val currentLocalDate = Instant.ofEpochMilli(timeProvider.currentTimeMillis())
@@ -142,41 +147,43 @@ class HomeViewModel @Inject constructor(
         )
     }
 
-    private val transactionAndControlBundle = combine(
-        selectedMonthTransactions,
-        transactionRepository.observeAllTransactions(),
+    private val monthlyPulseFlow = combine(
         _selectedYearMonth,
-        _errorMessage
-    ) { monthTransactions, allTransactions, selectedMonth, explicitError ->
-        TransactionControlBundle(
-            monthTransactions = monthTransactions,
-            allTransactions = allTransactions,
-            selectedYearMonth = selectedMonth,
-            errorMessage = explicitError
-        )
-    }
-
-    val uiState: StateFlow<HomeUiState> = combine(
-        accountBundle,
-        categoryRepository.observeAllCategories(),
-        budgetBundle,
-        transactionAndControlBundle
-    ) { accountsBundle, allCategories, budgetSnapshot, txControls ->
-        val accountsById = accountsBundle.allAccounts.associateBy { it.id }
+        selectedMonthTransactions,
+        categoryRepository.observeAllCategories()
+    ) { selectedMonth, monthTransactions, allCategories ->
         val categoriesById = allCategories.associateBy { it.id }
-
         val pulse = MonthlyPulseCalculator.calculateMonthlyPulse(
-            monthTransactions = txControls.monthTransactions,
+            monthTransactions = monthTransactions,
             categoriesById = categoriesById
         )
+        MonthlyPulseSnapshot(
+            selectedYearMonth = selectedMonth,
+            monthlyPulse = pulse
+        )
+    }.flowOn(defaultDispatcher)
 
-        val latestFive = MonthlyPulseCalculator.buildLatestUnifiedTransactions(
-            allTransactions = txControls.allTransactions,
+    private val latestFiveFlow = combine(
+        transactionRepository.observeAllTransactions(),
+        accountRepository.observeAllAccounts(),
+        categoryRepository.observeAllCategories()
+    ) { allTransactions, allAccounts, allCategories ->
+        val accountsById = allAccounts.associateBy { it.id }
+        val categoriesById = allCategories.associateBy { it.id }
+        MonthlyPulseCalculator.buildLatestUnifiedTransactions(
+            allTransactions = allTransactions,
             accountsById = accountsById,
             categoriesById = categoriesById,
             limit = LATEST_LIMIT
         )
+    }.flowOn(defaultDispatcher)
 
+    private val safeDailySpendFlow = combine(
+        accountBundle,
+        categoryRepository.observeAllCategories(),
+        budgetBundle
+    ) { accountsBundle, allCategories, budgetSnapshot ->
+        val categoriesById = allCategories.associateBy { it.id }
         val safeDailySpend = SafeDailySpendCalculator.calculate(
             budgetProfile = budgetSnapshot.budgetProfile,
             cyclePreferences = budgetSnapshot.cyclePreferences,
@@ -190,21 +197,36 @@ class HomeViewModel @Inject constructor(
             budgetSnapshot.budgetProfile == null &&
             !budgetSnapshot.cyclePreferences.onboardingCompletedOrDismissed
 
+        DailyPositionSnapshot(
+            accountBundle = accountsBundle,
+            safeDailySpend = safeDailySpend,
+            shouldLaunchOnboarding = shouldLaunchOnboarding
+        )
+    }.flowOn(defaultDispatcher)
+
+    val uiState: StateFlow<HomeUiState> = combine(
+        monthlyPulseFlow,
+        latestFiveFlow,
+        safeDailySpendFlow,
+        _errorMessage
+    ) { pulseSnapshot, latestFive, dailySnapshot, explicitError ->
+        val accountsBundle = dailySnapshot.accountBundle
         HomeUiState(
             isLoading = false,
             primaryCurrency = accountsBundle.currency,
             currentYearMonth = currentYearMonth,
-            selectedYearMonth = txControls.selectedYearMonth,
+            selectedYearMonth = pulseSnapshot.selectedYearMonth,
             todayEpochDay = todayEpochDay,
             hasActiveAccounts = accountsBundle.hasActiveAccounts,
-            shouldLaunchFirstTimeOnboarding = shouldLaunchOnboarding,
-            safeDailySpend = safeDailySpend,
+            shouldLaunchFirstTimeOnboarding = dailySnapshot.shouldLaunchOnboarding,
+            safeDailySpend = dailySnapshot.safeDailySpend,
             positionSummary = accountsBundle.positionSummary,
-            monthlyPulse = pulse,
+            monthlyPulse = pulseSnapshot.monthlyPulse,
             latestTransactions = latestFive,
-            errorMessage = txControls.errorMessage
+            errorMessage = explicitError
         )
     }.catch { throwable ->
+        if (throwable is CancellationException) throw throwable
         emit(
             HomeUiState(
                 isLoading = false,
@@ -234,6 +256,52 @@ class HomeViewModel @Inject constructor(
 
     fun selectPreviousMonth() {
         _selectedYearMonth.value = _selectedYearMonth.value.minusMonths(1)
+    }
+
+    fun selectNextMonth() {
+        val current = _selectedYearMonth.value
+        if (current.isBefore(currentYearMonth)) {
+            _selectedYearMonth.value = current.plusMonths(1)
+        }
+    }
+
+    fun resetToCurrentMonth() {
+        _selectedYearMonth.value = currentYearMonth
+    }
+
+    fun dismissError() {
+        _errorMessage.value = null
+    }
+
+    private data class AccountSnapshotBundle(
+        val currency: SupportedCurrency,
+        val positionSummary: AccountPositionSummary,
+        val hasActiveAccounts: Boolean,
+        val hasAnyAccounts: Boolean,
+        val allAccounts: List<AccountEntity>
+    )
+
+    private data class BudgetSnapshotBundle(
+        val cyclePreferences: FinancialCyclePreferences,
+        val budgetProfile: BudgetProfileEntity?,
+        val periodTransactions: List<TransactionEntity>
+    )
+
+    private data class MonthlyPulseSnapshot(
+        val selectedYearMonth: YearMonth,
+        val monthlyPulse: MonthlyPulseSummary
+    )
+
+    private data class DailyPositionSnapshot(
+        val accountBundle: AccountSnapshotBundle,
+        val safeDailySpend: SafeDailySpendResult,
+        val shouldLaunchOnboarding: Boolean
+    )
+
+    private companion object {
+        const val LATEST_LIMIT = 5
+    }
+}lue = _selectedYearMonth.value.minusMonths(1)
     }
 
     fun selectNextMonth() {
