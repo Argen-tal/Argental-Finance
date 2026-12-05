@@ -109,6 +109,7 @@ class HomeViewModel @Inject constructor(
         val startEpochDay = month.atDay(1).toEpochDay()
         val endEpochDay = month.atEndOfMonth().toEpochDay()
         transactionRepository.observeTransactionsInDateRange(startEpochDay, endEpochDay)
+            .map { monthTransactions -> month to monthTransactions }
     }
 
     private val activePeriodTransactions = financialCyclePreferencesStore.preferences
@@ -148,10 +149,9 @@ class HomeViewModel @Inject constructor(
     }
 
     private val monthlyPulseFlow = combine(
-        _selectedYearMonth,
         selectedMonthTransactions,
         categoryRepository.observeAllCategories()
-    ) { selectedMonth, monthTransactions, allCategories ->
+    ) { (selectedMonth, monthTransactions), allCategories ->
         val categoriesById = allCategories.associateBy { it.id }
         val pulse = MonthlyPulseCalculator.calculateMonthlyPulse(
             monthTransactions = monthTransactions,
