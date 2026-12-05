@@ -33,6 +33,15 @@ import java.util.Currency
 import java.util.Locale
 import javax.inject.Inject
 
+private fun parseOptionalNonNegativeMoney(
+    rawInput: String,
+    currency: SupportedCurrency
+): Money? {
+    if (rawInput.isBlank()) return Money.ZERO
+    val parsed = Money.parseDecimalInput(rawInput, currency) ?: return null
+    return if (parsed.isNegative) null else parsed
+}
+
 data class OnboardingUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
@@ -395,15 +404,6 @@ class OnboardingViewModel @Inject constructor(
             return SupportedCurrency.entries.firstOrNull {
                 it.code.equals(code, ignoreCase = true)
             } ?: SupportedCurrency.DEFAULT
-        }
-
-        private fun parseOptionalNonNegativeMoney(
-            rawInput: String,
-            currency: SupportedCurrency
-        ): Money? {
-            if (rawInput.isBlank()) return Money.ZERO
-            val parsed = Money.parseDecimalInput(rawInput, currency) ?: return null
-            return if (parsed.isNegative) null else parsed
         }
 
         fun formatEditableMinorUnits(
