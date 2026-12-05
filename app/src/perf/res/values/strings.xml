@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Argental Perf</string>
+    <string name="perf_dev_tools_label">Argental Dev Tools</string>
 </resources>
