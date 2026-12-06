@@ -5,7 +5,6 @@ import com.argental.finance.data.local.entity.CategoryEntity
 import com.argental.finance.domain.model.AccountType
 import com.argental.finance.domain.model.EconomicClassification
 import com.argental.finance.domain.model.FlowType
-import com.argental.finance.domain.model.LedgerDirection
 import com.argental.finance.domain.model.TransactionOrigin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,6 +12,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class LedgerPostingPlannerTest {
 
@@ -43,6 +44,8 @@ class LedgerPostingPlannerTest {
         economicClassification = EconomicClassification.FIXED_COMMITTED
     )
 
+    private val day20kNoonMillis = noonLocalMillis(20_000L)
+
     @Test
     fun `income debits asset account and balances ledger`() {
         val result = LedgerPostingPlanner.planSingleTransaction(
@@ -57,9 +60,8 @@ class LedgerPostingPlannerTest {
             sourceAccount = bank,
             destinationAccount = null,
             category = salaryCat,
-            nowEpochMillis = 1000L
+            nowEpochMillis = day20kNoonMillis
         )
-
         val planned = (result as AccountingResult.Success).value
         assertTrue(LedgerPostingPlanner.verifyTransactionBalanced(planned.ledgerEntries))
         assertEquals(50_000_00L, planned.accountBalanceDeltas[bank.id])
@@ -79,9 +81,8 @@ class LedgerPostingPlannerTest {
             sourceAccount = credit,
             destinationAccount = null,
             category = foodCat,
-            nowEpochMillis = 1000L
+            nowEpochMillis = day20kNoonMillis
         )
-
         val planned = (result as AccountingResult.Success).value
         assertTrue(LedgerPostingPlanner.verifyTransactionBalanced(planned.ledgerEntries))
         assertEquals(5_000_00L, planned.accountBalanceDeltas[credit.id])
@@ -109,9 +110,8 @@ class LedgerPostingPlannerTest {
             sourceAccount = bank,
             destinationAccount = cash,
             category = null,
-            nowEpochMillis = 1000L
+            nowEpochMillis = day20kNoonMillis
         )
-
         val planned = (result as AccountingResult.Success).value
         assertTrue(LedgerPostingPlanner.verifyTransactionBalanced(planned.ledgerEntries))
         assertEquals(-10_000_00L, planned.accountBalanceDeltas[bank.id])
@@ -137,15 +137,12 @@ class LedgerPostingPlannerTest {
             paymentAccount = bank,
             liabilityAccount = loan,
             interestCategory = interestCat,
-            nowEpochMillis = 1000L
+            nowEpochMillis = day20kNoonMillis
         )
-
         val plannedList = (result as AccountingResult.Success).value
         assertEquals(2, plannedList.size)
-
         val principal = plannedList[0]
         val interest = plannedList[1]
-
         assertEquals(FlowType.DEBT_PRINCIPAL_REPAYMENT, principal.transaction.flowType)
         assertFalse(principal.transaction.flowType.affectsConsumptionTotals)
         assertEquals("grp-1", principal.transaction.linkedGroupId)
@@ -167,9 +164,8 @@ class LedgerPostingPlannerTest {
             account = cash,
             actualBalanceMinorUnits = 17_500_00L,
             occurredDateEpochDay = 20_000L,
-            nowEpochMillis = 2000L
+            nowEpochMillis = day20kNoonMillis
         )
-
         val plannedRec = (result as AccountingResult.Success).value
         assertEquals(-2_500_00L, plannedRec.record.discrepancyMinorUnits)
         val adjustment = plannedRec.adjustment
@@ -203,7 +199,7 @@ class LedgerPostingPlannerTest {
             sourceAccount = bank,
             destinationAccount = bank,
             category = null,
-            nowEpochMillis = 1L
+            nowEpochMillis = day20kNoonMillis
         )
         assertEquals(AccountingError.SameTransferAccounts, (sameAccount as AccountingResult.Failure).error)
 
@@ -219,7 +215,7 @@ class LedgerPostingPlannerTest {
             sourceAccount = bank,
             destinationAccount = loan,
             category = null,
-            nowEpochMillis = 1L
+            nowEpochMillis = day20kNoonMillis
         )
         assertTrue((transferToLoan as AccountingResult.Failure).error is AccountingError.InvalidAccountForFlowType)
 
@@ -235,9 +231,57 @@ class LedgerPostingPlannerTest {
             sourceAccount = bank,
             destinationAccount = null,
             category = salaryCat,
-            nowEpochMillis = 1L
+            nowEpochMillis = day20kNoonMillis
         )
         assertTrue((wrongCat as AccountingResult.Failure).error is AccountingError.CategoryFlowMismatch)
+    }
+
+    @Test
+    fun `rejects future occurredDateEpochDay across single transaction debt payment and reconciliation`() {
+        val singleFuture = LedgerPostingPlanner.planSingleTransaction(
+            transactionId = "tx-fut-1",
+            draft = TransactionDraft(
+                flowType = FlowType.EXPENSE,
+                amountMinorUnits = 1_000_00L,
+                sourceAccountId = bank.id,
+                categoryId = foodCat.id,
+                occurredDateEpochDay = 20_001L
+            ),
+            sourceAccount = bank,
+            destinationAccount = null,
+            category = foodCat,
+            nowEpochMillis = day20kNoonMillis
+        )
+        assertEquals(AccountingError.FutureDateNotAllowed, (singleFuture as AccountingResult.Failure).error)
+
+        val debtFuture = LedgerPostingPlanner.planDebtPaymentWithInterest(
+            principalTransactionId = "tx-fut-p",
+            interestTransactionId = "tx-fut-i",
+            linkedGroupId = "grp-fut",
+            draft = DebtPaymentDraft(
+                principalMinorUnits = 5_000_00L,
+                interestMinorUnits = 500_00L,
+                paymentAccountId = bank.id,
+                liabilityAccountId = loan.id,
+                interestCategoryId = interestCat.id,
+                occurredDateEpochDay = 20_001L
+            ),
+            paymentAccount = bank,
+            liabilityAccount = loan,
+            interestCategory = interestCat,
+            nowEpochMillis = day20kNoonMillis
+        )
+        assertEquals(AccountingError.FutureDateNotAllowed, (debtFuture as AccountingResult.Failure).error)
+
+        val recFuture = LedgerPostingPlanner.planReconciliationAdjustment(
+            transactionId = "tx-fut-rec",
+            reconciliationRecordId = "rec-fut",
+            account = cash,
+            actualBalanceMinorUnits = 15_000_00L,
+            occurredDateEpochDay = 20_001L,
+            nowEpochMillis = day20kNoonMillis
+        )
+        assertEquals(AccountingError.FutureDateNotAllowed, (recFuture as AccountingResult.Failure).error)
     }
 
     @Test
@@ -258,6 +302,13 @@ class LedgerPostingPlannerTest {
         )
         assertEquals(80_000L, liabilityBalance)
     }
+
+    private fun noonLocalMillis(epochDay: Long): Long =
+        LocalDate.ofEpochDay(epochDay)
+            .atStartOfDay(ZoneId.systemDefault())
+            .plusHours(12)
+            .toInstant()
+            .toEpochMilli()
 
     private fun account(
         id: String,
