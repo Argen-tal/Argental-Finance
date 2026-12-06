@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import javax.inject.Inject
@@ -41,26 +42,23 @@ class AnalyticsViewModel @Inject constructor(
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     transactionRepository: TransactionRepository,
-    timeProvider: TimeProvider,
+    private val timeProvider: TimeProvider,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
-    private val currentLocalDate = Instant.ofEpochMilli(timeProvider.currentTimeMillis())
-        .atZone(ZoneId.systemDefault())
-        .toLocalDate()
-    private val todayEpochDay: Long = currentLocalDate.toEpochDay()
-
     private val _selectedHorizon = MutableStateFlow(AnalyticsHorizon.SIX_MONTHS)
     private val _focusedMonth = MutableStateFlow<YearMonth?>(null)
+    private val _todayEpochDay = MutableStateFlow(computeTodayEpochDay())
     private val _expandedExpenseCategoryIds = MutableStateFlow<Set<String>>(emptySet())
     private val _expandedIncomeCategoryIds = MutableStateFlow<Set<String>>(emptySet())
     private val _errorMessage = MutableStateFlow<String?>(null)
 
     private val controlsBundle = combine(
         _selectedHorizon,
-        _focusedMonth
-    ) { horizon, focusedMonth ->
-        horizon to focusedMonth
+        _focusedMonth,
+        _todayEpochDay
+    ) { horizon, focusedMonth, todayEpochDay ->
+        Triple(horizon, focusedMonth, todayEpochDay)
     }
 
     private val analyticsDataFlow = combine(
@@ -69,7 +67,7 @@ class AnalyticsViewModel @Inject constructor(
         categoryRepository.observeAllCategories(),
         transactionRepository.observeAllTransactions(),
         controlsBundle
-    ) { currency, accounts, categories, transactions, (horizon, focusedMonth) ->
+    ) { currency, accounts, categories, transactions, (horizon, focusedMonth, todayEpochDay) ->
         val summary = AnalyticsCalculator.calculate(
             allTransactions = transactions,
             allAccounts = accounts,
@@ -125,6 +123,19 @@ class AnalyticsViewModel @Inject constructor(
         initialValue = AnalyticsUiState(isLoading = true)
     )
 
+    fun refreshTodayIfNeeded() {
+        val currentEpochDay = computeTodayEpochDay()
+        if (_todayEpochDay.value != currentEpochDay) {
+            _todayEpochDay.value = currentEpochDay
+            val currentMonth = YearMonth.from(LocalDate.ofEpochDay(currentEpochDay))
+            val oldestMonth = currentMonth.minusMonths((_selectedHorizon.value.months - 1).toLong())
+            val focused = _focusedMonth.value
+            if (focused != null && (focused.isBefore(oldestMonth) || focused.isAfter(currentMonth))) {
+                _focusedMonth.value = null
+            }
+        }
+    }
+
     fun selectHorizon(horizon: AnalyticsHorizon) {
         if (_selectedHorizon.value != horizon) {
             _selectedHorizon.value = horizon
@@ -156,6 +167,13 @@ class AnalyticsViewModel @Inject constructor(
 
     fun dismissError() {
         _errorMessage.value = null
+    }
+
+    private fun computeTodayEpochDay(): Long {
+        return Instant.ofEpochMilli(timeProvider.currentTimeMillis())
+            .atZone(ZoneId.systemDefault())
+            .toLocalDate()
+            .toEpochDay()
     }
 
     private data class AnalyticsSnapshot(
