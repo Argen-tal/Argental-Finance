@@ -18,6 +18,10 @@ sealed interface AccountingError {
         override val message: String = "$fieldName cannot be negative."
     }
 
+    data object FutureDateNotAllowed : AccountingError {
+        override val message: String = "Transaction date cannot be in the future."
+    }
+
     data class AccountNotFound(val accountId: String) : AccountingError {
         override val message: String = "Account not found: $accountId"
     }
