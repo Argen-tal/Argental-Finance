@@ -1,4 +1,4 @@
-package com.argental.finance.ui.screens.accounts
+ppackage com.argental.finance.ui.screens.accounts
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
