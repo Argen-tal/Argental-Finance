@@ -6,6 +6,8 @@ import com.argental.finance.domain.model.EconomicClassification
 import com.argental.finance.domain.model.FlowType
 import com.argental.finance.domain.model.LedgerAccountKind
 import com.argental.finance.domain.model.LedgerDirection
+import com.argental.finance.domain.model.ReconciliationReason
+import com.argental.finance.domain.model.ReconciliationStatus
 import com.argental.finance.domain.model.RecurrenceFrequency
 import com.argental.finance.domain.model.TransactionOrigin
 
@@ -54,4 +56,18 @@ class ArgentalTypeConverters {
     @TypeConverter
     fun toRecurrenceFrequency(value: String): RecurrenceFrequency =
         RecurrenceFrequency.valueOf(value)
+
+    @TypeConverter
+    fun fromReconciliationReason(value: ReconciliationReason): String = value.name
+
+    @TypeConverter
+    fun toReconciliationReason(value: String): ReconciliationReason =
+        ReconciliationReason.valueOf(value)
+
+    @TypeConverter
+    fun fromReconciliationStatus(value: ReconciliationStatus): String = value.name
+
+    @TypeConverter
+    fun toReconciliationStatus(value: String): ReconciliationStatus =
+        ReconciliationStatus.valueOf(value)
 }
