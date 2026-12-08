@@ -125,7 +125,7 @@ fun ArgentalScaffold(
             ) {
                 FloatingActionButton(
                     onClick = {
-                        navController.navigate(QuickAddRoute.route) {
+                        navController.navigate(QuickAddRoute.createRoute()) {
                             launchSingleTop = true
                         }
                     },
