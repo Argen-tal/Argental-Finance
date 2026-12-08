@@ -5,6 +5,8 @@ import com.argental.finance.domain.model.EconomicClassification
 import com.argental.finance.domain.model.FlowType
 import com.argental.finance.domain.model.LedgerAccountKind
 import com.argental.finance.domain.model.LedgerDirection
+import com.argental.finance.domain.model.ReconciliationReason
+import com.argental.finance.domain.model.ReconciliationStatus
 import com.argental.finance.domain.model.RecurrenceFrequency
 import com.argental.finance.domain.model.TransactionOrigin
 import org.junit.Assert.assertEquals
@@ -45,6 +47,18 @@ class ArgentalTypeConvertersTest {
             assertEquals(
                 it,
                 converters.toRecurrenceFrequency(converters.fromRecurrenceFrequency(it))
+            )
+        }
+        ReconciliationReason.entries.forEach {
+            assertEquals(
+                it,
+                converters.toReconciliationReason(converters.fromReconciliationReason(it))
+            )
+        }
+        ReconciliationStatus.entries.forEach {
+            assertEquals(
+                it,
+                converters.toReconciliationStatus(converters.fromReconciliationStatus(it))
             )
         }
     }
