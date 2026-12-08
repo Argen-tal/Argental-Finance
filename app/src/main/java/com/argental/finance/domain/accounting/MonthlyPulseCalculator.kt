@@ -43,7 +43,8 @@ data class HomeRecentTransactionItem(
     val title: String,
     val subtitle: String,
     val hasArchivedReference: Boolean,
-    val economicClassification: EconomicClassification?
+    val economicClassification: EconomicClassification?,
+    val reconciliationSignedDeltaMinorUnits: Long? = null
 )
 
 object MonthlyPulseCalculator {
@@ -61,8 +62,15 @@ object MonthlyPulseCalculator {
         var variableMinor = 0L
         var discretionaryMinor = 0L
         var unclassifiedMinor = 0L
+        var ordinaryTransactionCount = 0
 
         for (tx in monthTransactions) {
+            if (tx.origin == TransactionOrigin.RECONCILIATION_ADJUSTMENT ||
+                tx.flowType == FlowType.RECONCILIATION_ADJUSTMENT
+            ) {
+                continue
+            }
+            ordinaryTransactionCount++
             when (tx.flowType) {
                 FlowType.INCOME -> {
                     incomeMinor = java.lang.Math.addExact(incomeMinor, tx.amountMinorUnits)
@@ -75,12 +83,15 @@ object MonthlyPulseCalculator {
                         EconomicClassification.FIXED_COMMITTED -> {
                             fixedMinor = java.lang.Math.addExact(fixedMinor, tx.amountMinorUnits)
                         }
+
                         EconomicClassification.VARIABLE_ESSENTIAL -> {
                             variableMinor = java.lang.Math.addExact(variableMinor, tx.amountMinorUnits)
                         }
+
                         EconomicClassification.DISCRETIONARY -> {
                             discretionaryMinor = java.lang.Math.addExact(discretionaryMinor, tx.amountMinorUnits)
                         }
+
                         null -> {
                             unclassifiedMinor = java.lang.Math.addExact(unclassifiedMinor, tx.amountMinorUnits)
                         }
@@ -88,8 +99,9 @@ object MonthlyPulseCalculator {
                 }
 
                 FlowType.INTERNAL_TRANSFER,
-                FlowType.DEBT_PRINCIPAL_REPAYMENT -> {
-                    // Transfers and debt principal repayments never count as income or consumption.
+                FlowType.DEBT_PRINCIPAL_REPAYMENT,
+                FlowType.RECONCILIATION_ADJUSTMENT -> {
+                    // Transfers, debt principal repayments, and reconciliation adjustments never count as income or consumption.
                 }
             }
         }
@@ -111,7 +123,7 @@ object MonthlyPulseCalculator {
             variableEssential = Money(variableMinor),
             discretionary = Money(discretionaryMinor),
             unclassifiedConsumption = Money(unclassifiedMinor),
-            transactionCountInMonth = monthTransactions.size
+            transactionCountInMonth = ordinaryTransactionCount
         )
     }
 
@@ -130,7 +142,6 @@ object MonthlyPulseCalculator {
         val quotient = scaled / denom
         val remainder = scaled % denom
         val roundedAbs = if (remainder * TWO >= denom) quotient + BigInteger.ONE else quotient
-
         val signed = if (isNegative) roundedAbs.negate() else roundedAbs
         return signed.longValueExact()
     }
@@ -237,8 +248,23 @@ object MonthlyPulseCalculator {
             else -> null
         }
 
+        val isReconciliation = tx.origin == TransactionOrigin.RECONCILIATION_ADJUSTMENT ||
+            tx.flowType == FlowType.RECONCILIATION_ADJUSTMENT
+
+        val reconciliationSignedDelta = if (isReconciliation && sourceAcc != null &&
+            tx.reconciliationAccountDirection != null
+        ) {
+            LedgerPostingPlanner.signedAccountDelta(
+                accountType = sourceAcc.type,
+                direction = tx.reconciliationAccountDirection,
+                amountMinorUnits = tx.amountMinorUnits
+            )
+        } else {
+            null
+        }
+
         val title = when {
-            tx.origin == TransactionOrigin.RECONCILIATION_ADJUSTMENT ->
+            isReconciliation ->
                 tx.note.ifBlank { LedgerPostingPlanner.RECONCILIATION_LABEL }
             tx.flowType == FlowType.EXPENSE || tx.flowType == FlowType.INCOME ->
                 tx.note.ifBlank { categoryLabel ?: flowLabel(tx.flowType) }
@@ -275,6 +301,21 @@ object MonthlyPulseCalculator {
                 "${sourceAcc?.name ?: "Unknown"} → ${destAcc?.name ?: "Unknown"}"
             FlowType.DEBT_PRINCIPAL_REPAYMENT ->
                 "${sourceAcc?.name ?: "Unknown"} → ${destAcc?.name ?: "Unknown"} • Principal only"
+            FlowType.RECONCILIATION_ADJUSTMENT -> {
+                val accountName = sourceAcc?.name ?: "Unknown Account"
+                when {
+                    sourceAcc == null || reconciliationSignedDelta == null ->
+                        "$accountName • Balance correction"
+                    sourceAcc.type.isAsset && reconciliationSignedDelta > 0L ->
+                        "$accountName • Balance adjusted up"
+                    sourceAcc.type.isAsset ->
+                        "$accountName • Balance adjusted down"
+                    reconciliationSignedDelta > 0L ->
+                        "$accountName • Debt adjusted up"
+                    else ->
+                        "$accountName • Debt adjusted down"
+                }
+            }
         }
 
         val hasArchived = sourceAcc?.isArchived == true ||
@@ -294,11 +335,12 @@ object MonthlyPulseCalculator {
             title = title,
             subtitle = subtitle,
             hasArchivedReference = hasArchived,
-            economicClassification = if (tx.flowType == FlowType.EXPENSE) {
+            economicClassification = if (!isReconciliation && tx.flowType == FlowType.EXPENSE) {
                 category?.economicClassification
             } else {
                 null
-            }
+            },
+            reconciliationSignedDeltaMinorUnits = reconciliationSignedDelta
         )
     }
 
@@ -308,6 +350,7 @@ object MonthlyPulseCalculator {
             FlowType.INCOME -> "Income"
             FlowType.INTERNAL_TRANSFER -> "Transfer"
             FlowType.DEBT_PRINCIPAL_REPAYMENT -> "Debt Payment"
+            FlowType.RECONCILIATION_ADJUSTMENT -> "Reconciliation Adjustment"
         }
     }
 }
