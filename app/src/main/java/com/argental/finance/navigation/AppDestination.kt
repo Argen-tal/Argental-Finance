@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.argental.finance.domain.model.FlowType
 
 enum class BottomNavDestination(
     val route: String,
@@ -44,7 +45,35 @@ enum class BottomNavDestination(
 }
 
 object QuickAddRoute {
-    const val route: String = "quick_add"
+    const val argFlowType: String = "flowType"
+    const val argSourceAccountId: String = "sourceAccountId"
+    const val argDestinationAccountId: String = "destinationAccountId"
+    const val argAmountMinorUnits: String = "amountMinorUnits"
+    const val route: String =
+        "quick_add?flowType={$argFlowType}&sourceAccountId={$argSourceAccountId}&destinationAccountId={$argDestinationAccountId}&amountMinorUnits={$argAmountMinorUnits}"
+
+    fun createRoute(
+        flowType: FlowType? = null,
+        sourceAccountId: String? = null,
+        destinationAccountId: String? = null,
+        amountMinorUnits: Long? = null
+    ): String {
+        val params = buildList {
+            if (flowType != null && flowType != FlowType.RECONCILIATION_ADJUSTMENT) {
+                add("$argFlowType=${flowType.name}")
+            }
+            if (!sourceAccountId.isNullOrBlank()) {
+                add("$argSourceAccountId=$sourceAccountId")
+            }
+            if (!destinationAccountId.isNullOrBlank()) {
+                add("$argDestinationAccountId=$destinationAccountId")
+            }
+            if (amountMinorUnits != null && amountMinorUnits > 0L) {
+                add("$argAmountMinorUnits=$amountMinorUnits")
+            }
+        }
+        return if (params.isEmpty()) "quick_add" else "quick_add?${params.joinToString("&")}"
+    }
 }
 
 object CategoriesRoute {
@@ -56,4 +85,17 @@ object OnboardingRoute {
     const val route: String = "onboarding?fromHome={$argFromHome}"
 
     fun createRoute(fromHome: Boolean = false): String = "onboarding?fromHome=$fromHome"
+}
+
+object ReconciliationRoute {
+    const val argAccountId: String = "accountId"
+    const val route: String = "reconciliation?accountId={$argAccountId}"
+
+    fun createRoute(accountId: String? = null): String {
+        return if (accountId.isNullOrBlank()) {
+            "reconciliation"
+        } else {
+            "reconciliation?accountId=$accountId"
+        }
+    }
 }
