@@ -24,5 +24,10 @@ enum class FlowType(
         displayName = "Debt Principal Repayment",
         affectsIncomeTotals = false,
         affectsConsumptionTotals = false
+    ),
+    RECONCILIATION_ADJUSTMENT(
+        displayName = "Reconciliation Adjustment",
+        affectsIncomeTotals = false,
+        affectsConsumptionTotals = false
     )
 }
