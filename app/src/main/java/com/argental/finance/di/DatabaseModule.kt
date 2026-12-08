@@ -3,6 +3,7 @@ package com.argental.finance.di
 import android.content.Context
 import androidx.room.Room
 import com.argental.finance.data.local.ArgentalDatabase
+import com.argental.finance.data.local.ArgentalDatabaseMigrations
 import com.argental.finance.data.local.dao.AccountDao
 import com.argental.finance.data.local.dao.BudgetProfileDao
 import com.argental.finance.data.local.dao.CategoryDao
@@ -32,7 +33,9 @@ object DatabaseModule {
             context,
             ArgentalDatabase::class.java,
             DATABASE_NAME
-        ).build()
+        )
+            .addMigrations(ArgentalDatabaseMigrations.MIGRATION_1_2)
+            .build()
     }
 
     @Provides
