@@ -5,6 +5,7 @@ import com.argental.finance.data.local.entity.LedgerEntryEntity
 import com.argental.finance.data.local.entity.ReconciliationRecordEntity
 import com.argental.finance.data.local.entity.TransactionEntity
 import com.argental.finance.domain.model.FlowType
+import com.argental.finance.domain.model.ReconciliationReason
 import com.argental.finance.domain.model.TransactionOrigin
 
 sealed interface AccountingError {
@@ -70,6 +71,11 @@ sealed interface AccountingError {
         override val message: String = detail
     }
 
+    data class UnsupportedFlowTypeForStandardEntry(val flowType: FlowType) : AccountingError {
+        override val message: String =
+            "Use the Reconciliation workflow to record reconciliation adjustments."
+    }
+
     data class TransactionNotFound(val transactionId: String) : AccountingError {
         override val message: String = "Transaction not found: $transactionId"
     }
@@ -77,6 +83,32 @@ sealed interface AccountingError {
     data object ImmutableReconciliationAdjustment : AccountingError {
         override val message: String =
             "Reconciliation adjustments are audit records and cannot be silently rewritten."
+    }
+
+    data class InvalidReconciliationReason(val reason: ReconciliationReason) : AccountingError {
+        override val message: String =
+            "Known discrepancies (${reason.displayName}) must be entered or corrected through the transaction workflow, not posted as reconciliation adjustments."
+    }
+
+    data class StaleReconciliationBalance(
+        val expectedBalanceMinorUnits: Long,
+        val currentBalanceMinorUnits: Long
+    ) : AccountingError {
+        override val message: String =
+            "This account balance changed while you were reconciling. Review the updated balance before confirming."
+    }
+
+    data class ReconciliationNotFound(val recordId: String) : AccountingError {
+        override val message: String = "Reconciliation record not found: $recordId"
+    }
+
+    data object ReconciliationAlreadyReversed : AccountingError {
+        override val message: String = "This reconciliation adjustment has already been reversed."
+    }
+
+    data object NoAdjustmentToReverse : AccountingError {
+        override val message: String =
+            "This reconciliation verified matching balances and has no adjustment to reverse."
     }
 
     data class LedgerImbalance(val transactionId: String) : AccountingError {
