@@ -5,6 +5,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.argental.finance.domain.model.FlowType
+import com.argental.finance.domain.model.LedgerDirection
 import com.argental.finance.domain.model.TransactionOrigin
 
 @Entity(
@@ -53,5 +54,6 @@ data class TransactionEntity(
     val linkedGroupId: String? = null,
     val recurringScheduleId: String? = null,
     val createdAtEpochMillis: Long,
-    val updatedAtEpochMillis: Long
+    val updatedAtEpochMillis: Long,
+    val reconciliationAccountDirection: LedgerDirection? = null
 )
