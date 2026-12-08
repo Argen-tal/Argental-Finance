@@ -71,8 +71,8 @@ interface AccountDao {
     )
     suspend fun updateReconciliationMetadata(
         accountId: String,
-        reconciledAtEpochMillis: Long,
-        reconciledBalanceMinorUnits: Long,
+        reconciledAtEpochMillis: Long?,
+        reconciledBalanceMinorUnits: Long?,
         updatedAtEpochMillis: Long
     )
 
