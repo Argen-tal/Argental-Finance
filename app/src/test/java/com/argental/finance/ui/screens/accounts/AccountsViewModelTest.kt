@@ -194,7 +194,12 @@ class AccountsViewModelTest {
             override suspend fun updateAccount(account: AccountEntity) { accounts[account.id] = account }
             override suspend fun updateBalance(accountId: String, newBalanceMinorUnits: Long, updatedAtEpochMillis: Long) {}
             override suspend fun applyBalanceDelta(accountId: String, deltaMinorUnits: Long, updatedAtEpochMillis: Long) {}
-            override suspend fun updateReconciliationMetadata(accountId: String, reconciledAtEpochMillis: Long, reconciledBalanceMinorUnits: Long, updatedAtEpochMillis: Long) {}
+            override suspend fun updateReconciliationMetadata(
+                accountId: String,
+                reconciledAtEpochMillis: Long?,
+                reconciledBalanceMinorUnits: Long?,
+                updatedAtEpochMillis: Long
+            ) {}
             override suspend fun setArchived(accountId: String, isArchived: Boolean, updatedAtEpochMillis: Long) {
                 val cur = accounts.getValue(accountId)
                 accounts[accountId] = cur.copy(isArchived = isArchived, updatedAtEpochMillis = updatedAtEpochMillis)
@@ -232,8 +237,17 @@ class AccountsViewModelTest {
 
         val reconciliationDao = object : ReconciliationDao {
             override fun observeReconciliationsForAccount(accountId: String): Flow<List<ReconciliationRecordEntity>> = MutableStateFlow(emptyList())
+            override fun observeAllReconciliations(): Flow<List<ReconciliationRecordEntity>> = MutableStateFlow(emptyList())
+            override suspend fun getReconciliationById(recordId: String): ReconciliationRecordEntity? = null
+            override suspend fun getReconciliationByAdjustmentTransactionId(transactionId: String): ReconciliationRecordEntity? = null
             override suspend fun getLatestReconciliationForAccount(accountId: String): ReconciliationRecordEntity? = null
+            override suspend fun getLatestActiveReconciliationForAccount(accountId: String): ReconciliationRecordEntity? = null
             override suspend fun insertReconciliationRecord(record: ReconciliationRecordEntity) {}
+            override suspend fun markReconciliationReversed(
+                recordId: String,
+                reversedAtEpochMillis: Long,
+                reversalTransactionId: String
+            ): Int = 0
         }
     }
 }
