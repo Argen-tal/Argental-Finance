@@ -95,7 +95,6 @@ class CategoryRepository @Inject constructor(
             val parents = byFlow
                 .filter { it.parentCategoryId == null && (includeArchived || !it.isArchived) }
                 .sortedWith(compareBy<CategoryEntity> { it.isArchived }.thenBy { it.sortOrder }.thenBy { it.name })
-
             val childrenByParent = byFlow
                 .filter { it.parentCategoryId != null && (includeArchived || !it.isArchived) }
                 .groupBy { it.parentCategoryId!! }
@@ -138,15 +137,19 @@ class CategoryRepository @Inject constructor(
         if (trimmed.isEmpty()) {
             return CategoryActionResult.Failure(CategoryActionError.BlankName)
         }
+
         when (flowType) {
             FlowType.EXPENSE -> if (economicClassification == null) {
                 return CategoryActionResult.Failure(CategoryActionError.ClassificationRequiredForExpense)
             }
+
             FlowType.INCOME -> if (economicClassification != null) {
                 return CategoryActionResult.Failure(CategoryActionError.ClassificationNotAllowedForIncome)
             }
+
             FlowType.INTERNAL_TRANSFER,
-            FlowType.DEBT_PRINCIPAL_REPAYMENT -> {
+            FlowType.DEBT_PRINCIPAL_REPAYMENT,
+            FlowType.RECONCILIATION_ADJUSTMENT -> {
                 return CategoryActionResult.Failure(CategoryActionError.UnsupportedFlowType)
             }
         }
@@ -241,6 +244,91 @@ class CategoryRepository @Inject constructor(
                     it.name.trim().equals(trimmed, ignoreCase = true)
             }
             if (duplicate) {
+                abort(CategoryActionError.DuplicateName(trimmed))
+            }
+
+            val updated = existing.copy(name = trimmed)
+            categoryDao.updateCategory(updated)
+            updated
+        }
+    }
+
+    suspend fun setArchived(
+        categoryId: String,
+        isArchived: Boolean
+    ): CategoryActionResult<Unit> {
+        return executeAtomic {
+            val existing = categoryDao.getCategoryById(categoryId)
+                ?: abort(CategoryActionError.CategoryNotFound(categoryId))
+
+            if (isArchived && existing.isSystem) {
+                abort(CategoryActionError.SystemCategoryProtected(existing.name))
+            }
+
+            if (existing.parentCategoryId == null) {
+                categoryDao.setArchived(existing.id, isArchived)
+                if (isArchived) {
+                    val children = categoryDao.getSubcategories(existing.id)
+                    for (child in children) {
+                        if (!child.isSystem && !child.isArchived) {
+                            categoryDao.setArchived(child.id, true)
+                        }
+                    }
+                }
+            } else {
+                if (!isArchived) {
+                    val parent = categoryDao.getCategoryById(existing.parentCategoryId)
+                        ?: abort(CategoryActionError.CategoryNotFound(existing.parentCategoryId))
+                    if (parent.isArchived) {
+                        abort(CategoryActionError.ParentCategoryArchived(parent.name))
+                    }
+                }
+                categoryDao.setArchived(existing.id, isArchived)
+            }
+        }
+    }
+
+    suspend fun deleteUnusedCategory(categoryId: String): CategoryActionResult<Unit> {
+        return executeAtomic {
+            val existing = categoryDao.getCategoryById(categoryId)
+                ?: abort(CategoryActionError.CategoryNotFound(categoryId))
+
+            if (existing.isSystem) {
+                abort(CategoryActionError.SystemCategoryProtected(existing.name))
+            }
+            if (categoryDao.getSubcategories(categoryId).isNotEmpty()) {
+                abort(CategoryActionError.CategoryHasSubcategories(existing.name))
+            }
+            if (transactionDao.countTransactionsForCategory(categoryId) > 0) {
+                abort(CategoryActionError.CategoryHasHistory(existing.name))
+            }
+            val usedInSchedule = recurringScheduleDao.observeAllSchedules().first()
+                .any { it.categoryId == categoryId }
+            if (usedInSchedule) {
+                abort(CategoryActionError.CategoryHasHistory(existing.name))
+            }
+
+            categoryDao.deleteCategoryById(categoryId)
+        }
+    }
+
+    private suspend inline fun <T> executeAtomic(
+        crossinline block: suspend () -> T
+    ): CategoryActionResult<T> {
+        return try {
+            CategoryActionResult.Success(transactionRunner.runInTransaction { block() })
+        } catch (e: CategoryAbortException) {
+            CategoryActionResult.Failure(e.error)
+        }
+    }
+
+    private fun abort(error: CategoryActionError): Nothing {
+        throw CategoryAbortException(error)
+    }
+
+    private class CategoryAbortException(val error: CategoryActionError) :
+        RuntimeException(error.message)
+}
                 abort(CategoryActionError.DuplicateName(trimmed))
             }
 
