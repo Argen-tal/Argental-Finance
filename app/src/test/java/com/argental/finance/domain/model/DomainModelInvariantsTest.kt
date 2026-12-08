@@ -29,7 +29,7 @@ class DomainModelInvariantsTest {
     }
 
     @Test
-    fun `transfers and debt principal repayment never inflate income or consumption`() {
+    fun `transfers debt principal and reconciliation adjustments never inflate income or consumption`() {
         assertTrue(FlowType.INCOME.affectsIncomeTotals)
         assertFalse(FlowType.INCOME.affectsConsumptionTotals)
 
@@ -41,6 +41,20 @@ class DomainModelInvariantsTest {
 
         assertFalse(FlowType.DEBT_PRINCIPAL_REPAYMENT.affectsIncomeTotals)
         assertFalse(FlowType.DEBT_PRINCIPAL_REPAYMENT.affectsConsumptionTotals)
+
+        assertFalse(FlowType.RECONCILIATION_ADJUSTMENT.affectsIncomeTotals)
+        assertFalse(FlowType.RECONCILIATION_ADJUSTMENT.affectsConsumptionTotals)
+    }
+
+    @Test
+    fun `only unidentified difference authorizes a reconciliation adjustment`() {
+        ReconciliationReason.entries.forEach { reason ->
+            if (reason == ReconciliationReason.UNIDENTIFIED_DIFFERENCE) {
+                assertTrue(reason.requiresAdjustment)
+            } else {
+                assertFalse(reason.requiresAdjustment)
+            }
+        }
     }
 
     @Test
