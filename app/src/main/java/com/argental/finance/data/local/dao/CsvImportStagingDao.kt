@@ -61,6 +61,9 @@ interface CsvImportStagingDao {
     @Update
     suspend fun updateRows(rows: List<CsvImportStagingRowEntity>)
 
+    @Query("DELETE FROM csv_import_staging_rows WHERE stagingBatchId = :stagingBatchId")
+    suspend fun deleteRowsForBatch(stagingBatchId: String)
+
     @Query(
         """
         UPDATE csv_import_staging_batches
