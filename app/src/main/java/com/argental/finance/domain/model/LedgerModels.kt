@@ -18,10 +18,17 @@ enum class TransactionOrigin {
 }
 
 enum class RecurrenceFrequency(val displayName: String) {
+    DAILY("Daily"),
     WEEKLY("Weekly"),
     MONTHLY("Monthly"),
     QUARTERLY("Quarterly"),
     YEARLY("Yearly")
+}
+
+enum class RecurringScheduleStatus(val displayName: String) {
+    ACTIVE("Active"),
+    PAUSED("Paused"),
+    INACTIVE("Inactive")
 }
 
 enum class ReconciliationReason(
