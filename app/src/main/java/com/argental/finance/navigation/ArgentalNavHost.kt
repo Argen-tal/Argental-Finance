@@ -26,6 +26,7 @@ import com.argental.finance.ui.screens.home.HomeScreen
 import com.argental.finance.ui.screens.onboarding.OnboardingScreen
 import com.argental.finance.ui.screens.quickadd.QuickAddScreen
 import com.argental.finance.ui.screens.reconciliation.ReconciliationScreen
+import com.argental.finance.ui.screens.recurring.RecurringSchedulesScreen
 import com.argental.finance.ui.screens.transactions.TransactionsScreen
 
 @Composable
@@ -62,6 +63,13 @@ fun ArgentalNavHost(
                     navController.navigate(OnboardingRoute.createRoute(fromHome = fromHome)) {
                         launchSingleTop = true
                     }
+                },
+                onOpenRecurringSchedules = { confirmScheduleId ->
+                    navController.navigate(
+                        RecurringSchedulesRoute.createRoute(confirmScheduleId = confirmScheduleId)
+                    ) {
+                        launchSingleTop = true
+                    }
                 }
             )
         }
@@ -69,6 +77,11 @@ fun ArgentalNavHost(
             TransactionsScreen(
                 onOpenCategories = {
                     navController.navigate(CategoriesRoute.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenRecurringSchedules = {
+                    navController.navigate(RecurringSchedulesRoute.createRoute()) {
                         launchSingleTop = true
                     }
                 },
@@ -219,6 +232,55 @@ fun ArgentalNavHost(
                     pendingTransactionsAccountFilterId = filterAccountId
                     switchTopLevelTab(BottomNavDestination.Transactions)
                 }
+            )
+        }
+        composable(
+            route = RecurringSchedulesRoute.route,
+            arguments = listOf(
+                navArgument(RecurringSchedulesRoute.argConfirmScheduleId) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(durationMillis = 200)) +
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                        animationSpec = tween(durationMillis = 220),
+                        initialOffset = { it / 4 }
+                    )
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(durationMillis = 160)) +
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 200),
+                        targetOffset = { it / 4 }
+                    )
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(durationMillis = 180)) +
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 200),
+                        initialOffset = { it / 4 }
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(durationMillis = 160)) +
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 220),
+                        targetOffset = { it / 4 }
+                    )
+            }
+        ) { backStackEntry ->
+            val confirmScheduleId =
+                backStackEntry.arguments?.getString(RecurringSchedulesRoute.argConfirmScheduleId)
+            RecurringSchedulesScreen(
+                onNavigateBack = { navController.popBackStack() },
+                initialConfirmScheduleId = confirmScheduleId
             )
         }
         composable(
