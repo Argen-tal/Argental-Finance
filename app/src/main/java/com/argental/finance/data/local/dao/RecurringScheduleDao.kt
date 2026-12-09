@@ -48,4 +48,7 @@ interface RecurringScheduleDao {
 
     @Query("UPDATE recurring_schedules SET isActive = :isActive WHERE id = :scheduleId")
     suspend fun setActive(scheduleId: String, isActive: Boolean)
+
+    @Query("DELETE FROM recurring_schedules WHERE id = :scheduleId")
+    suspend fun deleteScheduleById(scheduleId: String)
 }
