@@ -271,6 +271,7 @@ class OnboardingViewModelTest {
             override suspend fun getTransactionsInDateRange(startEpochDay: Long, endEpochDay: Long): List<TransactionEntity> = emptyList()
             override suspend fun countTransactionsForAccount(accountId: String): Int = 0
             override suspend fun countTransactionsForCategory(categoryId: String): Int = 0
+            override suspend fun countTransactionsForRecurringSchedule(scheduleId: String): Int = 0
             override suspend fun insertTransaction(transaction: TransactionEntity) = Unit
             override suspend fun insertTransactions(transactions: List<TransactionEntity>) = Unit
             override suspend fun updateTransaction(transaction: TransactionEntity) = Unit
