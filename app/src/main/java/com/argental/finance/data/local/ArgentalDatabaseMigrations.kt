@@ -150,4 +150,29 @@ object ArgentalDatabaseMigrations {
             )
         }
     }
+
+    val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE recurring_schedules ADD COLUMN anchorDayOfMonth INTEGER NOT NULL DEFAULT 1"
+            )
+            db.execSQL(
+                "ALTER TABLE recurring_schedules ADD COLUMN status TEXT NOT NULL DEFAULT 'ACTIVE'"
+            )
+            db.execSQL(
+                "ALTER TABLE recurring_schedules ADD COLUMN lastConfirmedDueEpochDay INTEGER"
+            )
+
+            db.execSQL(
+                """
+                UPDATE recurring_schedules
+                SET anchorDayOfMonth = CAST(strftime('%d', date(nextDueEpochDay * 86400, 'unixepoch')) AS INTEGER),
+                    status = CASE
+                        WHEN isActive = 1 THEN 'ACTIVE'
+                        ELSE 'PAUSED'
+                    END
+                """.trimIndent()
+            )
+        }
+    }
 }
