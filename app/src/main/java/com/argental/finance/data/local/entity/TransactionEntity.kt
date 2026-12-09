@@ -38,7 +38,8 @@ import com.argental.finance.domain.model.TransactionOrigin
         Index(value = ["categoryId"]),
         Index(value = ["linkedGroupId"]),
         Index(value = ["origin"]),
-        Index(value = ["importBatchId"])
+        Index(value = ["importBatchId"]),
+        Index(value = ["externalReference"])
     ]
 )
 data class TransactionEntity(
@@ -58,5 +59,6 @@ data class TransactionEntity(
     val updatedAtEpochMillis: Long,
     val reconciliationAccountDirection: LedgerDirection? = null,
     val importBatchId: String? = null,
-    val modifiedAfterImport: Boolean = false
+    val modifiedAfterImport: Boolean = false,
+    val externalReference: String? = null
 )
