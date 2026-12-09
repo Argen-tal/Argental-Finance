@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.argental.finance.domain.model.FlowType
 import com.argental.finance.domain.model.RecurrenceFrequency
+import com.argental.finance.domain.model.RecurringScheduleStatus
 
 @Entity(
     tableName = "recurring_schedules",
@@ -50,5 +51,9 @@ data class RecurringScheduleEntity(
     val nextDueEpochDay: Long,
     val lastConfirmedEpochDay: Long? = null,
     val isActive: Boolean = true,
-    val note: String = ""
+    val note: String = "",
+    val anchorDayOfMonth: Int = 1,
+    val status: RecurringScheduleStatus =
+        if (isActive) RecurringScheduleStatus.ACTIVE else RecurringScheduleStatus.PAUSED,
+    val lastConfirmedDueEpochDay: Long? = null
 )
