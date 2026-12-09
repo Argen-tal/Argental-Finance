@@ -71,6 +71,9 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions WHERE categoryId = :categoryId")
     suspend fun countTransactionsForCategory(categoryId: String): Int
 
+    @Query("SELECT COUNT(*) FROM transactions WHERE recurringScheduleId = :scheduleId")
+    suspend fun countTransactionsForRecurringSchedule(scheduleId: String): Int
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertTransaction(transaction: TransactionEntity)
 
