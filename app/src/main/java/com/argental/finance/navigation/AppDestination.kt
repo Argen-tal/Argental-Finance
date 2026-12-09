@@ -117,3 +117,7 @@ object RecurringSchedulesRoute {
         }
     }
 }
+
+object CsvTransferRoute {
+    const val route: String = "csv_transfer"
+}
