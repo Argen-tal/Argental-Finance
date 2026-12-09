@@ -104,3 +104,16 @@ object ReconciliationRoute {
         }
     }
 }
+
+object RecurringSchedulesRoute {
+    const val argConfirmScheduleId: String = "confirmScheduleId"
+    const val route: String = "recurring_schedules?confirmScheduleId={$argConfirmScheduleId}"
+
+    fun createRoute(confirmScheduleId: String? = null): String {
+        return if (confirmScheduleId.isNullOrBlank()) {
+            "recurring_schedules"
+        } else {
+            "recurring_schedules?confirmScheduleId=$confirmScheduleId"
+        }
+    }
+}
