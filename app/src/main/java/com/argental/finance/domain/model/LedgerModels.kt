@@ -1,52 +1,81 @@
-package com.argental.finance.domain.model
+package com.argental.finance.data.local.converter
 
-enum class LedgerDirection {
-    DEBIT,
-    CREDIT
-}
+import androidx.room.TypeConverter
+import com.argental.finance.domain.model.AccountType
+import com.argental.finance.domain.model.EconomicClassification
+import com.argental.finance.domain.model.FlowType
+import com.argental.finance.domain.model.LedgerAccountKind
+import com.argental.finance.domain.model.LedgerDirection
+import com.argental.finance.domain.model.ReconciliationReason
+import com.argental.finance.domain.model.ReconciliationStatus
+import com.argental.finance.domain.model.RecurrenceFrequency
+import com.argental.finance.domain.model.RecurringScheduleStatus
+import com.argental.finance.domain.model.TransactionOrigin
 
-enum class LedgerAccountKind {
-    ASSET_OR_LIABILITY_ACCOUNT,
-    CATEGORY,
-    RECONCILIATION_SYSTEM
-}
+class ArgentalTypeConverters {
 
-enum class TransactionOrigin {
-    STANDARD,
-    RECONCILIATION_ADJUSTMENT,
-    RECURRING_CONFIRMED
-}
+    @TypeConverter
+    fun fromAccountType(value: AccountType): String = value.name
 
-enum class RecurrenceFrequency(val displayName: String) {
-    DAILY("Daily"),
-    WEEKLY("Weekly"),
-    MONTHLY("Monthly"),
-    QUARTERLY("Quarterly"),
-    YEARLY("Yearly")
-}
+    @TypeConverter
+    fun toAccountType(value: String): AccountType = AccountType.valueOf(value)
 
-enum class RecurringScheduleStatus(val displayName: String) {
-    ACTIVE("Active"),
-    PAUSED("Paused"),
-    INACTIVE("Inactive")
-}
+    @TypeConverter
+    fun fromFlowType(value: FlowType): String = value.name
 
-enum class ReconciliationReason(
-    val displayName: String,
-    val requiresAdjustment: Boolean = false
-) {
-    BALANCE_MATCHED("Balances Matched"),
-    MISSING_INCOME("Missing Income"),
-    MISSING_EXPENSE_OR_FEE("Missing Expense or Bank Fee"),
-    MISSING_TRANSFER("Missing Account Transfer"),
-    MISSING_DEBT_PRINCIPAL("Missing Debt Principal Payment"),
-    INCORRECT_PREVIOUS_ENTRY("Incorrect Previous Entry"),
-    OTHER_KNOWN_TRANSACTION("Other Known Transaction"),
-    UNIDENTIFIED_DIFFERENCE("Unidentified Difference", requiresAdjustment = true)
-}
+    @TypeConverter
+    fun toFlowType(value: String): FlowType = FlowType.valueOf(value)
 
-enum class ReconciliationStatus(val displayName: String) {
-    MATCHED("Matched"),
-    ADJUSTMENT_POSTED("Adjustment Posted"),
-    REVERSED("Reversed")
+    @TypeConverter
+    fun fromEconomicClassification(value: EconomicClassification?): String? = value?.name
+
+    @TypeConverter
+    fun toEconomicClassification(value: String?): EconomicClassification? =
+        value?.let { EconomicClassification.valueOf(it) }
+
+    @TypeConverter
+    fun fromLedgerDirection(value: LedgerDirection): String = value.name
+
+    @TypeConverter
+    fun toLedgerDirection(value: String): LedgerDirection = LedgerDirection.valueOf(value)
+
+    @TypeConverter
+    fun fromLedgerAccountKind(value: LedgerAccountKind): String = value.name
+
+    @TypeConverter
+    fun toLedgerAccountKind(value: String): LedgerAccountKind = LedgerAccountKind.valueOf(value)
+
+    @TypeConverter
+    fun fromTransactionOrigin(value: TransactionOrigin): String = value.name
+
+    @TypeConverter
+    fun toTransactionOrigin(value: String): TransactionOrigin = TransactionOrigin.valueOf(value)
+
+    @TypeConverter
+    fun fromRecurrenceFrequency(value: RecurrenceFrequency): String = value.name
+
+    @TypeConverter
+    fun toRecurrenceFrequency(value: String): RecurrenceFrequency =
+        RecurrenceFrequency.valueOf(value)
+
+    @TypeConverter
+    fun fromRecurringScheduleStatus(value: RecurringScheduleStatus): String = value.name
+
+    @TypeConverter
+    fun toRecurringScheduleStatus(value: String): RecurringScheduleStatus =
+        RecurringScheduleStatus.valueOf(value)
+
+    @TypeConverter
+    fun fromReconciliationReason(value: ReconciliationReason): String = value.name
+
+    @TypeConverter
+    fun toReconciliationReason(value: String): ReconciliationReason =
+        ReconciliationReason.valueOf(value)
+
+    @TypeConverter
+    fun fromReconciliationStatus(value: ReconciliationStatus): String = value.name
+
+    @TypeConverter
+    fun toReconciliationStatus(value: String): ReconciliationStatus =
+        ReconciliationStatus.valueOf(value)
 }
