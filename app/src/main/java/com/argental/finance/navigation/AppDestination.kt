@@ -49,14 +49,16 @@ object QuickAddRoute {
     const val argSourceAccountId: String = "sourceAccountId"
     const val argDestinationAccountId: String = "destinationAccountId"
     const val argAmountMinorUnits: String = "amountMinorUnits"
+    const val argOccurredDateEpochDay: String = "occurredDateEpochDay"
     const val route: String =
-        "quick_add?flowType={$argFlowType}&sourceAccountId={$argSourceAccountId}&destinationAccountId={$argDestinationAccountId}&amountMinorUnits={$argAmountMinorUnits}"
+        "quick_add?flowType={$argFlowType}&sourceAccountId={$argSourceAccountId}&destinationAccountId={$argDestinationAccountId}&amountMinorUnits={$argAmountMinorUnits}&occurredDateEpochDay={$argOccurredDateEpochDay}"
 
     fun createRoute(
         flowType: FlowType? = null,
         sourceAccountId: String? = null,
         destinationAccountId: String? = null,
-        amountMinorUnits: Long? = null
+        amountMinorUnits: Long? = null,
+        occurredDateEpochDay: Long? = null
     ): String {
         val params = buildList {
             if (flowType != null && flowType != FlowType.RECONCILIATION_ADJUSTMENT) {
@@ -70,6 +72,9 @@ object QuickAddRoute {
             }
             if (amountMinorUnits != null && amountMinorUnits > 0L) {
                 add("$argAmountMinorUnits=$amountMinorUnits")
+            }
+            if (occurredDateEpochDay != null && occurredDateEpochDay >= 0L) {
+                add("$argOccurredDateEpochDay=$occurredDateEpochDay")
             }
         }
         return if (params.isEmpty()) "quick_add" else "quick_add?${params.joinToString("&")}"
