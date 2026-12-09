@@ -13,16 +13,20 @@ import com.argental.finance.data.repository.BudgetProfileRepository
 import com.argental.finance.data.repository.CategoryRepository
 import com.argental.finance.data.repository.FinancialCyclePreferences
 import com.argental.finance.data.repository.FinancialCyclePreferencesStore
+import com.argental.finance.data.repository.RecurringScheduleRepository
 import com.argental.finance.data.repository.TransactionRepository
 import com.argental.finance.di.DefaultDispatcher
 import com.argental.finance.domain.accounting.AccountPositionSummary
+import com.argental.finance.domain.accounting.CommitmentDueBucket
 import com.argental.finance.domain.accounting.HomeRecentTransactionItem
 import com.argental.finance.domain.accounting.MonthlyPulseCalculator
 import com.argental.finance.domain.accounting.MonthlyPulseSummary
+import com.argental.finance.domain.accounting.RecurrenceScheduler
 import com.argental.finance.domain.accounting.SafeDailySpendCalculator
 import com.argental.finance.domain.accounting.SafeDailySpendResult
 import com.argental.finance.domain.accounting.SafeDailySpendUnavailableReason
 import com.argental.finance.domain.model.BudgetPayFrequency
+import com.argental.finance.domain.model.FlowType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,6 +44,31 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 import javax.inject.Inject
+
+data class HomeDueCommitmentPreview(
+    val scheduleId: String,
+    val title: String,
+    val amount: Money,
+    val flowType: FlowType,
+    val nextDueEpochDay: Long,
+    val isOverdue: Boolean,
+    val daysOverdue: Long
+)
+
+data class HomeCommitmentsOverview(
+    val overdueCount: Int = 0,
+    val dueTodayCount: Int = 0,
+    val upcomingCount: Int = 0,
+    val pausedCount: Int = 0,
+    val dueItemsPreview: List<HomeDueCommitmentPreview> = emptyList(),
+    val nextUpcoming: HomeDueCommitmentPreview? = null
+) {
+    val totalActionableCount: Int
+        get() = overdueCount + dueTodayCount
+
+    val hasAnySchedules: Boolean
+        get() = overdueCount + dueTodayCount + upcomingCount + pausedCount > 0
+}
 
 data class HomeUiState(
     val isLoading: Boolean = true,
@@ -73,6 +102,7 @@ data class HomeUiState(
         unclassifiedConsumption = Money.ZERO,
         transactionCountInMonth = 0
     ),
+    val commitmentsOverview: HomeCommitmentsOverview = HomeCommitmentsOverview(),
     val latestTransactions: List<HomeRecentTransactionItem> = emptyList(),
     val errorMessage: String? = null
 ) {
@@ -90,6 +120,7 @@ class HomeViewModel @Inject constructor(
     categoryRepository: CategoryRepository,
     private val transactionRepository: TransactionRepository,
     budgetProfileRepository: BudgetProfileRepository,
+    recurringScheduleRepository: RecurringScheduleRepository,
     financialCyclePreferencesStore: FinancialCyclePreferencesStore,
     timeProvider: TimeProvider,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher
@@ -178,6 +209,54 @@ class HomeViewModel @Inject constructor(
         )
     }.flowOn(defaultDispatcher)
 
+    private val commitmentsOverviewFlow = recurringScheduleRepository.observeAllSchedules()
+        .map { schedules ->
+            val evaluations = schedules.map { RecurrenceScheduler.evaluate(it, todayEpochDay) }
+            val overdue = evaluations
+                .filter { it.bucket == CommitmentDueBucket.OVERDUE }
+                .sortedBy { it.schedule.nextDueEpochDay }
+            val dueToday = evaluations
+                .filter { it.bucket == CommitmentDueBucket.DUE_TODAY }
+                .sortedBy { it.schedule.title.lowercase() }
+            val upcoming = evaluations
+                .filter { it.bucket == CommitmentDueBucket.UPCOMING }
+                .sortedBy { it.schedule.nextDueEpochDay }
+            val pausedCount = evaluations.count { it.bucket == CommitmentDueBucket.PAUSED }
+
+            val duePreviews = (overdue + dueToday).take(MAX_DUE_PREVIEW).map { eval ->
+                HomeDueCommitmentPreview(
+                    scheduleId = eval.schedule.id,
+                    title = eval.schedule.title,
+                    amount = Money(eval.schedule.amountMinorUnits),
+                    flowType = eval.schedule.flowType,
+                    nextDueEpochDay = eval.schedule.nextDueEpochDay,
+                    isOverdue = eval.bucket == CommitmentDueBucket.OVERDUE,
+                    daysOverdue = eval.daysOverdue
+                )
+            }
+            val nextUpcoming = upcoming.firstOrNull()?.let { eval ->
+                HomeDueCommitmentPreview(
+                    scheduleId = eval.schedule.id,
+                    title = eval.schedule.title,
+                    amount = Money(eval.schedule.amountMinorUnits),
+                    flowType = eval.schedule.flowType,
+                    nextDueEpochDay = eval.schedule.nextDueEpochDay,
+                    isOverdue = false,
+                    daysOverdue = 0L
+                )
+            }
+
+            HomeCommitmentsOverview(
+                overdueCount = overdue.size,
+                dueTodayCount = dueToday.size,
+                upcomingCount = upcoming.size,
+                pausedCount = pausedCount,
+                dueItemsPreview = duePreviews,
+                nextUpcoming = nextUpcoming
+            )
+        }
+        .flowOn(defaultDispatcher)
+
     private val safeDailySpendFlow = combine(
         accountBundle,
         categoryRepository.observeAllCategories(),
@@ -208,8 +287,9 @@ class HomeViewModel @Inject constructor(
         monthlyPulseFlow,
         latestFiveFlow,
         safeDailySpendFlow,
+        commitmentsOverviewFlow,
         _errorMessage
-    ) { pulseSnapshot, latestFive, dailySnapshot, explicitError ->
+    ) { pulseSnapshot, latestFive, dailySnapshot, commitmentsOverview, explicitError ->
         val accountsBundle = dailySnapshot.accountBundle
         HomeUiState(
             isLoading = false,
@@ -222,6 +302,7 @@ class HomeViewModel @Inject constructor(
             safeDailySpend = dailySnapshot.safeDailySpend,
             positionSummary = accountsBundle.positionSummary,
             monthlyPulse = pulseSnapshot.monthlyPulse,
+            commitmentsOverview = commitmentsOverview,
             latestTransactions = latestFive,
             errorMessage = explicitError
         )
@@ -300,5 +381,6 @@ class HomeViewModel @Inject constructor(
 
     private companion object {
         const val LATEST_LIMIT = 5
+        const val MAX_DUE_PREVIEW = 3
     }
 }
