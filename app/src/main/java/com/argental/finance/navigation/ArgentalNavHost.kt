@@ -22,6 +22,7 @@ import com.argental.finance.domain.model.FlowType
 import com.argental.finance.ui.screens.accounts.AccountsScreen
 import com.argental.finance.ui.screens.analytics.AnalyticsScreen
 import com.argental.finance.ui.screens.categories.CategoriesScreen
+import com.argental.finance.ui.screens.csv.CsvImportExportScreen
 import com.argental.finance.ui.screens.home.HomeScreen
 import com.argental.finance.ui.screens.onboarding.OnboardingScreen
 import com.argental.finance.ui.screens.quickadd.QuickAddScreen
@@ -82,6 +83,11 @@ fun ArgentalNavHost(
                 },
                 onOpenRecurringSchedules = {
                     navController.navigate(RecurringSchedulesRoute.createRoute()) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenCsvTransfer = {
+                    navController.navigate(CsvTransferRoute.route) {
                         launchSingleTop = true
                     }
                 },
@@ -319,6 +325,45 @@ fun ArgentalNavHost(
             }
         ) {
             CategoriesScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable(
+            route = CsvTransferRoute.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(durationMillis = 200)) +
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                        animationSpec = tween(durationMillis = 220),
+                        initialOffset = { it / 4 }
+                    )
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(durationMillis = 160)) +
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 200),
+                        targetOffset = { it / 4 }
+                    )
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(durationMillis = 180)) +
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 200),
+                        initialOffset = { it / 4 }
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(durationMillis = 160)) +
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 220),
+                        targetOffset = { it / 4 }
+                    )
+            }
+        ) {
+            CsvImportExportScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
