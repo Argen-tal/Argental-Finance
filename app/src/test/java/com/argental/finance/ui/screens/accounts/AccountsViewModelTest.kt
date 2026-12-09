@@ -219,6 +219,7 @@ class AccountsViewModelTest {
             override suspend fun countTransactionsForAccount(accountId: String): Int =
                 transactions.values.count { it.sourceAccountId == accountId || it.destinationAccountId == accountId }
             override suspend fun countTransactionsForCategory(categoryId: String): Int = 0
+            override suspend fun countTransactionsForRecurringSchedule(scheduleId: String): Int = 0
             override suspend fun insertTransaction(transaction: TransactionEntity) {}
             override suspend fun insertTransactions(transactions: List<TransactionEntity>) {}
             override suspend fun updateTransaction(transaction: TransactionEntity) {}
