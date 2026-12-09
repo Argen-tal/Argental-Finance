@@ -7,6 +7,8 @@ import com.argental.finance.data.local.ArgentalDatabaseMigrations
 import com.argental.finance.data.local.dao.AccountDao
 import com.argental.finance.data.local.dao.BudgetProfileDao
 import com.argental.finance.data.local.dao.CategoryDao
+import com.argental.finance.data.local.dao.CsvImportStagingDao
+import com.argental.finance.data.local.dao.ImportBatchDao
 import com.argental.finance.data.local.dao.LedgerEntryDao
 import com.argental.finance.data.local.dao.ReconciliationDao
 import com.argental.finance.data.local.dao.RecurringScheduleDao
@@ -36,7 +38,8 @@ object DatabaseModule {
         )
             .addMigrations(
                 ArgentalDatabaseMigrations.MIGRATION_1_2,
-                ArgentalDatabaseMigrations.MIGRATION_2_3
+                ArgentalDatabaseMigrations.MIGRATION_2_3,
+                ArgentalDatabaseMigrations.MIGRATION_3_4
             )
             .build()
     }
@@ -64,4 +67,12 @@ object DatabaseModule {
     @Provides
     fun provideRecurringScheduleDao(database: ArgentalDatabase): RecurringScheduleDao =
         database.recurringScheduleDao()
+
+    @Provides
+    fun provideCsvImportStagingDao(database: ArgentalDatabase): CsvImportStagingDao =
+        database.csvImportStagingDao()
+
+    @Provides
+    fun provideImportBatchDao(database: ArgentalDatabase): ImportBatchDao =
+        database.importBatchDao()
 }
