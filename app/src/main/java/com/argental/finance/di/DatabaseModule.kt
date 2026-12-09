@@ -34,7 +34,10 @@ object DatabaseModule {
             ArgentalDatabase::class.java,
             DATABASE_NAME
         )
-            .addMigrations(ArgentalDatabaseMigrations.MIGRATION_1_2)
+            .addMigrations(
+                ArgentalDatabaseMigrations.MIGRATION_1_2,
+                ArgentalDatabaseMigrations.MIGRATION_2_3
+            )
             .build()
     }
 
