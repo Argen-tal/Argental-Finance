@@ -111,6 +111,10 @@ fun ArgentalNavHost(
                 navArgument(QuickAddRoute.argAmountMinorUnits) {
                     type = NavType.LongType
                     defaultValue = -1L
+                },
+                navArgument(QuickAddRoute.argOccurredDateEpochDay) {
+                    type = NavType.LongType
+                    defaultValue = -1L
                 }
             ),
             enterTransition = {
@@ -139,13 +143,17 @@ fun ArgentalNavHost(
                 backStackEntry.arguments?.getString(QuickAddRoute.argDestinationAccountId)
             val rawAmount = backStackEntry.arguments?.getLong(QuickAddRoute.argAmountMinorUnits) ?: -1L
             val prefillAmountMinorUnits = rawAmount.takeIf { it > 0L }
+            val rawOccurredDate =
+                backStackEntry.arguments?.getLong(QuickAddRoute.argOccurredDateEpochDay) ?: -1L
+            val prefillOccurredDateEpochDay = rawOccurredDate.takeIf { it >= 0L }
 
             QuickAddScreen(
                 onClose = { navController.popBackStack() },
                 prefillFlowType = prefillFlowType,
                 prefillSourceAccountId = prefillSourceAccountId,
                 prefillDestinationAccountId = prefillDestinationAccountId,
-                prefillAmountMinorUnits = prefillAmountMinorUnits
+                prefillAmountMinorUnits = prefillAmountMinorUnits,
+                prefillOccurredDateEpochDay = prefillOccurredDateEpochDay
             )
         }
         composable(
@@ -194,13 +202,14 @@ fun ArgentalNavHost(
             ReconciliationScreen(
                 initialAccountId = accountId,
                 onNavigateBack = { navController.popBackStack() },
-                onOpenQuickAdd = { flowType, sourceId, destId, amountMinor ->
+                onOpenQuickAdd = { flowType, sourceId, destId, amountMinor, occurredDateEpochDay ->
                     navController.navigate(
                         QuickAddRoute.createRoute(
                             flowType = flowType,
                             sourceAccountId = sourceId,
                             destinationAccountId = destId,
-                            amountMinorUnits = amountMinor
+                            amountMinorUnits = amountMinor,
+                            occurredDateEpochDay = occurredDateEpochDay
                         )
                     ) {
                         launchSingleTop = true
