@@ -323,4 +323,104 @@ object ArgentalDatabaseMigrations {
             )
         }
     }
+
+    val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE transactions ADD COLUMN externalReference TEXT"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_transactions_externalReference ON transactions(externalReference)"
+            )
+
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN rawCsvContent TEXT"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN headerFingerprint TEXT NOT NULL DEFAULT ''"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN matchedProfileId TEXT"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN matchedProfileName TEXT"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN delimiterOption TEXT NOT NULL DEFAULT 'AUTO'"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN dateFormatOption TEXT NOT NULL DEFAULT 'AUTO'"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN resolvedDateFormatName TEXT"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN isDateFormatAmbiguous INTEGER NOT NULL DEFAULT 0"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN numberFormatOption TEXT NOT NULL DEFAULT 'AUTO'"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN resolvedNumberFormatName TEXT"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN debitCreditConvention TEXT NOT NULL DEFAULT 'NEGATIVE_EXPENSE_POSITIVE_INCOME'"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN defaultAccountId TEXT"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN serializedColumnMappings TEXT NOT NULL DEFAULT ''"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_batches ADD COLUMN serializedColumnConfidences TEXT NOT NULL DEFAULT ''"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_csv_import_staging_batches_headerFingerprint ON csv_import_staging_batches(headerFingerprint)"
+            )
+
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_rows ADD COLUMN rawBankReference TEXT"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_rows ADD COLUMN resolvedBankReference TEXT"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_rows ADD COLUMN duplicateMatchTier INTEGER"
+            )
+            db.execSQL(
+                "ALTER TABLE csv_import_staging_rows ADD COLUMN duplicateEvidenceSummary TEXT"
+            )
+
+            db.execSQL(
+                "ALTER TABLE import_batch_items ADD COLUMN snapshotExternalReference TEXT"
+            )
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS csv_mapping_profiles (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    headerFingerprint TEXT NOT NULL,
+                    headerPreview TEXT NOT NULL,
+                    delimiterOption TEXT NOT NULL,
+                    dateFormatOption TEXT NOT NULL,
+                    numberFormatOption TEXT NOT NULL,
+                    debitCreditConvention TEXT NOT NULL,
+                    defaultAccountId TEXT,
+                    serializedColumnMappings TEXT NOT NULL,
+                    createdAtEpochMillis INTEGER NOT NULL,
+                    updatedAtEpochMillis INTEGER NOT NULL,
+                    lastUsedAtEpochMillis INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_csv_mapping_profiles_headerFingerprint ON csv_mapping_profiles(headerFingerprint)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_csv_mapping_profiles_lastUsedAtEpochMillis ON csv_mapping_profiles(lastUsedAtEpochMillis)"
+            )
+        }
+    }
 }
