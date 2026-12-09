@@ -2,6 +2,10 @@ package com.argental.finance.data.local.converter
 
 import androidx.room.TypeConverter
 import com.argental.finance.domain.model.AccountType
+import com.argental.finance.domain.model.CsvDateFormatOption
+import com.argental.finance.domain.model.CsvDebitCreditConvention
+import com.argental.finance.domain.model.CsvDelimiterOption
+import com.argental.finance.domain.model.CsvNumberFormatOption
 import com.argental.finance.domain.model.EconomicClassification
 import com.argental.finance.domain.model.FlowType
 import com.argental.finance.domain.model.ImportBatchStatus
@@ -110,4 +114,32 @@ class ArgentalTypeConverters {
     @TypeConverter
     fun toImportBatchStatus(value: String): ImportBatchStatus =
         ImportBatchStatus.valueOf(value)
+
+    @TypeConverter
+    fun fromCsvDelimiterOption(value: CsvDelimiterOption): String = value.name
+
+    @TypeConverter
+    fun toCsvDelimiterOption(value: String): CsvDelimiterOption =
+        CsvDelimiterOption.valueOf(value)
+
+    @TypeConverter
+    fun fromCsvDateFormatOption(value: CsvDateFormatOption): String = value.name
+
+    @TypeConverter
+    fun toCsvDateFormatOption(value: String): CsvDateFormatOption =
+        CsvDateFormatOption.valueOf(value)
+
+    @TypeConverter
+    fun fromCsvNumberFormatOption(value: CsvNumberFormatOption): String = value.name
+
+    @TypeConverter
+    fun toCsvNumberFormatOption(value: String): CsvNumberFormatOption =
+        CsvNumberFormatOption.valueOf(value)
+
+    @TypeConverter
+    fun fromCsvDebitCreditConvention(value: CsvDebitCreditConvention): String = value.name
+
+    @TypeConverter
+    fun toCsvDebitCreditConvention(value: String): CsvDebitCreditConvention =
+        CsvDebitCreditConvention.valueOf(value)
 }
