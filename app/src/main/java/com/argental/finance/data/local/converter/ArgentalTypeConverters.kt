@@ -4,11 +4,16 @@ import androidx.room.TypeConverter
 import com.argental.finance.domain.model.AccountType
 import com.argental.finance.domain.model.EconomicClassification
 import com.argental.finance.domain.model.FlowType
+import com.argental.finance.domain.model.ImportBatchStatus
+import com.argental.finance.domain.model.ImportRowValidationState
+import com.argental.finance.domain.model.ImportSourceFormat
+import com.argental.finance.domain.model.ImportStagingBatchStatus
 import com.argental.finance.domain.model.LedgerAccountKind
 import com.argental.finance.domain.model.LedgerDirection
 import com.argental.finance.domain.model.ReconciliationReason
 import com.argental.finance.domain.model.ReconciliationStatus
 import com.argental.finance.domain.model.RecurrenceFrequency
+import com.argental.finance.domain.model.RecurringScheduleStatus
 import com.argental.finance.domain.model.TransactionOrigin
 
 class ArgentalTypeConverters {
@@ -58,6 +63,13 @@ class ArgentalTypeConverters {
         RecurrenceFrequency.valueOf(value)
 
     @TypeConverter
+    fun fromRecurringScheduleStatus(value: RecurringScheduleStatus): String = value.name
+
+    @TypeConverter
+    fun toRecurringScheduleStatus(value: String): RecurringScheduleStatus =
+        RecurringScheduleStatus.valueOf(value)
+
+    @TypeConverter
     fun fromReconciliationReason(value: ReconciliationReason): String = value.name
 
     @TypeConverter
@@ -70,4 +82,32 @@ class ArgentalTypeConverters {
     @TypeConverter
     fun toReconciliationStatus(value: String): ReconciliationStatus =
         ReconciliationStatus.valueOf(value)
+
+    @TypeConverter
+    fun fromImportSourceFormat(value: ImportSourceFormat): String = value.name
+
+    @TypeConverter
+    fun toImportSourceFormat(value: String): ImportSourceFormat =
+        ImportSourceFormat.valueOf(value)
+
+    @TypeConverter
+    fun fromImportStagingBatchStatus(value: ImportStagingBatchStatus): String = value.name
+
+    @TypeConverter
+    fun toImportStagingBatchStatus(value: String): ImportStagingBatchStatus =
+        ImportStagingBatchStatus.valueOf(value)
+
+    @TypeConverter
+    fun fromImportRowValidationState(value: ImportRowValidationState): String = value.name
+
+    @TypeConverter
+    fun toImportRowValidationState(value: String): ImportRowValidationState =
+        ImportRowValidationState.valueOf(value)
+
+    @TypeConverter
+    fun fromImportBatchStatus(value: ImportBatchStatus): String = value.name
+
+    @TypeConverter
+    fun toImportBatchStatus(value: String): ImportBatchStatus =
+        ImportBatchStatus.valueOf(value)
 }
