@@ -4,6 +4,10 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.argental.finance.domain.model.CsvDateFormatOption
+import com.argental.finance.domain.model.CsvDebitCreditConvention
+import com.argental.finance.domain.model.CsvDelimiterOption
+import com.argental.finance.domain.model.CsvNumberFormatOption
 import com.argental.finance.domain.model.FlowType
 import com.argental.finance.domain.model.ImportBatchStatus
 import com.argental.finance.domain.model.ImportRowValidationState
@@ -15,7 +19,8 @@ import com.argental.finance.domain.model.TransactionOrigin
     tableName = "csv_import_staging_batches",
     indices = [
         Index(value = ["status"]),
-        Index(value = ["updatedAtEpochMillis"])
+        Index(value = ["updatedAtEpochMillis"]),
+        Index(value = ["headerFingerprint"])
     ]
 )
 data class CsvImportStagingBatchEntity(
@@ -30,7 +35,21 @@ data class CsvImportStagingBatchEntity(
     val status: ImportStagingBatchStatus = ImportStagingBatchStatus.STAGING,
     val committedBatchId: String? = null,
     val createdAtEpochMillis: Long,
-    val updatedAtEpochMillis: Long
+    val updatedAtEpochMillis: Long,
+    val rawCsvContent: String? = null,
+    val headerFingerprint: String = "",
+    val matchedProfileId: String? = null,
+    val matchedProfileName: String? = null,
+    val delimiterOption: CsvDelimiterOption = CsvDelimiterOption.AUTO,
+    val dateFormatOption: CsvDateFormatOption = CsvDateFormatOption.AUTO,
+    val resolvedDateFormatName: String? = null,
+    val isDateFormatAmbiguous: Boolean = false,
+    val numberFormatOption: CsvNumberFormatOption = CsvNumberFormatOption.AUTO,
+    val resolvedNumberFormatName: String? = null,
+    val debitCreditConvention: CsvDebitCreditConvention = CsvDebitCreditConvention.NEGATIVE_EXPENSE_POSITIVE_INCOME,
+    val defaultAccountId: String? = null,
+    val serializedColumnMappings: String = "",
+    val serializedColumnConfidences: String = ""
 )
 
 @Entity(
@@ -93,7 +112,11 @@ data class CsvImportStagingRowEntity(
     val validationMessages: String = "",
     val isWarningAcknowledged: Boolean = false,
     val isIncludedForCommit: Boolean = true,
-    val committedTransactionId: String? = null
+    val committedTransactionId: String? = null,
+    val rawBankReference: String? = null,
+    val resolvedBankReference: String? = null,
+    val duplicateMatchTier: Int? = null,
+    val duplicateEvidenceSummary: String? = null
 )
 
 @Entity(
@@ -144,5 +167,30 @@ data class ImportBatchItemEntity(
     val snapshotOccurredDateEpochDay: Long,
     val snapshotNote: String,
     val snapshotLinkedGroupId: String? = null,
-    val committedUpdatedAtEpochMillis: Long
+    val committedUpdatedAtEpochMillis: Long,
+    val snapshotExternalReference: String? = null
+)
+
+@Entity(
+    tableName = "csv_mapping_profiles",
+    indices = [
+        Index(value = ["headerFingerprint"]),
+        Index(value = ["lastUsedAtEpochMillis"])
+    ]
+)
+data class CsvMappingProfileEntity(
+    @PrimaryKey
+    val id: String,
+    val name: String,
+    val headerFingerprint: String,
+    val headerPreview: String,
+    val delimiterOption: CsvDelimiterOption,
+    val dateFormatOption: CsvDateFormatOption,
+    val numberFormatOption: CsvNumberFormatOption,
+    val debitCreditConvention: CsvDebitCreditConvention,
+    val defaultAccountId: String? = null,
+    val serializedColumnMappings: String,
+    val createdAtEpochMillis: Long,
+    val updatedAtEpochMillis: Long,
+    val lastUsedAtEpochMillis: Long
 )
