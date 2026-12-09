@@ -29,7 +29,7 @@ import com.argental.finance.data.local.entity.TransactionEntity
         ReconciliationRecordEntity::class,
         RecurringScheduleEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(ArgentalTypeConverters::class)
