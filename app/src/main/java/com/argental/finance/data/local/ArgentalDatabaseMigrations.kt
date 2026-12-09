@@ -175,4 +175,152 @@ object ArgentalDatabaseMigrations {
             )
         }
     }
+
+    val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE transactions ADD COLUMN importBatchId TEXT"
+            )
+            db.execSQL(
+                "ALTER TABLE transactions ADD COLUMN modifiedAfterImport INTEGER NOT NULL DEFAULT 0"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_transactions_importBatchId ON transactions(importBatchId)"
+            )
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS csv_import_staging_batches (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    fileName TEXT NOT NULL,
+                    sourceUriString TEXT,
+                    sourceFormat TEXT NOT NULL,
+                    schemaVersion TEXT,
+                    detectedDelimiter TEXT NOT NULL,
+                    serializedHeaders TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    committedBatchId TEXT,
+                    createdAtEpochMillis INTEGER NOT NULL,
+                    updatedAtEpochMillis INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_csv_import_staging_batches_status ON csv_import_staging_batches(status)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_csv_import_staging_batches_updatedAtEpochMillis ON csv_import_staging_batches(updatedAtEpochMillis)"
+            )
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS csv_import_staging_rows (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    stagingBatchId TEXT NOT NULL,
+                    rowIndex INTEGER NOT NULL,
+                    rawCsvRow TEXT NOT NULL,
+                    rawSchemaVersion TEXT,
+                    rawTransactionId TEXT,
+                    rawFlowType TEXT,
+                    rawAmountMinorUnits TEXT,
+                    rawCurrencyCode TEXT,
+                    rawOccurredDate TEXT,
+                    rawSourceAccountId TEXT,
+                    rawSourceAccountName TEXT,
+                    rawDestinationAccountId TEXT,
+                    rawDestinationAccountName TEXT,
+                    rawCategoryId TEXT,
+                    rawCategoryName TEXT,
+                    rawSubcategoryId TEXT,
+                    rawSubcategoryName TEXT,
+                    rawNote TEXT NOT NULL,
+                    rawOrigin TEXT,
+                    rawTransferLinkId TEXT,
+                    rawRecurringScheduleId TEXT,
+                    rawReconciliationDirection TEXT,
+                    rawCreatedAtEpochMillis INTEGER,
+                    rawUpdatedAtEpochMillis INTEGER,
+                    resolvedTransactionId TEXT NOT NULL,
+                    flowType TEXT,
+                    amountMinorUnits INTEGER,
+                    occurredDateEpochDay INTEGER,
+                    resolvedSourceAccountId TEXT,
+                    resolvedDestinationAccountId TEXT,
+                    resolvedCategoryId TEXT,
+                    note TEXT NOT NULL,
+                    origin TEXT NOT NULL,
+                    transferLinkId TEXT,
+                    recurringScheduleId TEXT,
+                    validationState TEXT NOT NULL,
+                    isAlreadyImported INTEGER NOT NULL,
+                    validationMessages TEXT NOT NULL,
+                    isWarningAcknowledged INTEGER NOT NULL,
+                    isIncludedForCommit INTEGER NOT NULL,
+                    committedTransactionId TEXT,
+                    FOREIGN KEY(stagingBatchId) REFERENCES csv_import_staging_batches(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_csv_import_staging_rows_stagingBatchId ON csv_import_staging_rows(stagingBatchId)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_csv_import_staging_rows_validationState ON csv_import_staging_rows(validationState)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_csv_import_staging_rows_resolvedTransactionId ON csv_import_staging_rows(resolvedTransactionId)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_csv_import_staging_rows_transferLinkId ON csv_import_staging_rows(transferLinkId)"
+            )
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS import_batches (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    stagingBatchId TEXT,
+                    fileName TEXT NOT NULL,
+                    sourceFormat TEXT NOT NULL,
+                    committedAtEpochMillis INTEGER NOT NULL,
+                    committedRowCount INTEGER NOT NULL,
+                    skippedAlreadyImportedCount INTEGER NOT NULL,
+                    status TEXT NOT NULL,
+                    undoneAtEpochMillis INTEGER
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_import_batches_committedAtEpochMillis ON import_batches(committedAtEpochMillis)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_import_batches_status ON import_batches(status)"
+            )
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS import_batch_items (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    batchId TEXT NOT NULL,
+                    transactionId TEXT NOT NULL,
+                    snapshotFlowType TEXT NOT NULL,
+                    snapshotAmountMinorUnits INTEGER NOT NULL,
+                    snapshotSourceAccountId TEXT NOT NULL,
+                    snapshotDestinationAccountId TEXT,
+                    snapshotCategoryId TEXT,
+                    snapshotOccurredDateEpochDay INTEGER NOT NULL,
+                    snapshotNote TEXT NOT NULL,
+                    snapshotLinkedGroupId TEXT,
+                    committedUpdatedAtEpochMillis INTEGER NOT NULL,
+                    FOREIGN KEY(batchId) REFERENCES import_batches(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_import_batch_items_batchId ON import_batch_items(batchId)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_import_batch_items_transactionId ON import_batch_items(transactionId)"
+            )
+        }
+    }
 }
