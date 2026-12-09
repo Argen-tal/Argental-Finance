@@ -225,6 +225,8 @@ class CategoryRepositoryTest {
             override suspend fun countTransactionsForAccount(accountId: String): Int = 0
             override suspend fun countTransactionsForCategory(categoryId: String): Int =
                 transactions.values.count { it.categoryId == categoryId }
+            override suspend fun countTransactionsForRecurringSchedule(scheduleId: String): Int =
+                transactions.values.count { it.recurringScheduleId == scheduleId }
             override suspend fun insertTransaction(transaction: TransactionEntity) {}
             override suspend fun insertTransactions(transactions: List<TransactionEntity>) {}
             override suspend fun updateTransaction(transaction: TransactionEntity) {}
@@ -240,6 +242,9 @@ class CategoryRepositoryTest {
             override suspend fun insertSchedule(schedule: RecurringScheduleEntity) {}
             override suspend fun updateSchedule(schedule: RecurringScheduleEntity) {}
             override suspend fun setActive(scheduleId: String, isActive: Boolean) {}
+            override suspend fun deleteScheduleById(scheduleId: String) {
+                schedules.remove(scheduleId)
+            }
         }
     }
 }
