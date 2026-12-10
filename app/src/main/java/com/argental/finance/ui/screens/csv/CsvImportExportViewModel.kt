@@ -298,7 +298,7 @@ class CsvImportExportViewModel @Inject constructor(
             selectedBatch != null &&
             selectedBatch.sourceFormat == ImportSourceFormat.GENERIC_CSV
         ) {
-            csvImportExportRepository.getInspectionForBatch(selectedBatch)
+            csvImportExportRepository.getInspectionForBatch(selectedBatch)?.inspection
         } else {
             null
         }
@@ -556,7 +556,7 @@ class CsvImportExportViewModel @Inject constructor(
         val state = uiState.value
         val batch = state.selectedStagingBatch ?: return
         val inspection = if (batch.sourceFormat == ImportSourceFormat.GENERIC_CSV) {
-            csvImportExportRepository.getInspectionForBatch(batch)
+            csvImportExportRepository.getInspectionForBatch(batch)?.inspection
         } else {
             null
         }
