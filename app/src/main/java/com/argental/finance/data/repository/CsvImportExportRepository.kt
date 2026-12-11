@@ -416,8 +416,8 @@ class CsvImportExportRepository @Inject constructor(
         csvText: String,
         sourceUriString: String? = null
     ): CsvStageResult {
-        val parseResult = NativeCsvCodec.parse(csvText)
-        val parseResult = NativeCsvCodec.parseNativeCsv(csvText) {
+        val parseResult = NativeCsvCodec.parseNativeCsv(csvText)
+        if (parseResult is NativeCsvParseResult.Failure) {
             return CsvStageResult.Failure(parseResult.message)
         }
         val parsed = parseResult as NativeCsvParseResult.Success
@@ -1560,7 +1560,6 @@ class CsvImportExportRepository @Inject constructor(
                 blockingRecords.add(UndoBlockingRecord(account.id, "Archived Account", account.name, "Account was archived after import."))
             }
 
-            val latestRec = reconciliationDao.getLatestCompletedReconciliationForAccount(accountId)
             val latestRec = reconciliationDao.getLatestActiveReconciliationForAccount(accountId)
             if (latestRec != null && latestRec.reconciledAtEpochMillis >= batch.committedAtEpochMillis) {
                 blockingRecords.add(
