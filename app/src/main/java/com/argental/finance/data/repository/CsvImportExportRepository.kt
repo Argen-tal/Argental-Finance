@@ -19,7 +19,6 @@ import com.argental.finance.data.local.entity.CsvMappingProfileEntity
 import com.argental.finance.data.local.entity.ImportBatchEntity
 import com.argental.finance.data.local.entity.ImportBatchItemEntity
 import com.argental.finance.data.local.entity.TransactionEntity
-import com.argental.finance.data.preferences.PrimaryCurrencyStore
 import com.argental.finance.domain.accounting.AccountingResult
 import com.argental.finance.domain.accounting.LedgerPostingPlanner
 import com.argental.finance.domain.accounting.TransactionDraft
@@ -418,7 +417,7 @@ class CsvImportExportRepository @Inject constructor(
         sourceUriString: String? = null
     ): CsvStageResult {
         val parseResult = NativeCsvCodec.parse(csvText)
-        if (parseResult is NativeCsvParseResult.Failure) {
+        val parseResult = NativeCsvCodec.parseNativeCsv(csvText) {
             return CsvStageResult.Failure(parseResult.message)
         }
         val parsed = parseResult as NativeCsvParseResult.Success
@@ -1562,20 +1561,18 @@ class CsvImportExportRepository @Inject constructor(
             }
 
             val latestRec = reconciliationDao.getLatestCompletedReconciliationForAccount(accountId)
-            if (latestRec != null) {
-                val recBoundaryMillis = maxOf(latestRec.completedAtEpochMillis, latestRec.createdAtEpochMillis)
-                if (batch.committedAtEpochMillis <= recBoundaryMillis) {
-                    blockingRecords.add(
-                        UndoBlockingRecord(
-                            latestRec.id,
-                            "Reconciliation Lock",
-                            "${account.name} reconciled on ${LocalDate.ofEpochDay(latestRec.effectiveDateEpochDay)}",
-                            "Account was reconciled on or after this import batch was committed."
-                        )
+            val latestRec = reconciliationDao.getLatestActiveReconciliationForAccount(accountId)
+            if (latestRec != null && latestRec.reconciledAtEpochMillis >= batch.committedAtEpochMillis) {
+                blockingRecords.add(
+                    UndoBlockingRecord(
+                        latestRec.id,
+                        "Reconciliation Lock",
+                        "${account.name} reconciled on ${LocalDate.ofEpochDay(latestRec.effectiveDateEpochDay)}",
+                        "Account was reconciled on or after this import batch was committed."
                     )
-                }
+                )
             }
-
+            
             val delta = cumulativeReversalDeltaByAccount[accountId] ?: 0L
             val resultingBalance = try {
                 java.lang.Math.addExact(account.currentBalanceMinorUnits, delta)
