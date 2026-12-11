@@ -1170,8 +1170,8 @@ object CsvDictionaries {
         var remainder: String? = null
 
         for (cue in OUTGOING_TRANSFER_CUES) {
-            if (lower.startsWith(cue)) {
-    }
+            if (lower.startsWith(cue)) 
+            {
                 direction = TransferDirectionHint.OUTGOING
                 remainder = trimmed.substring(cue.length).trim()
                 break
