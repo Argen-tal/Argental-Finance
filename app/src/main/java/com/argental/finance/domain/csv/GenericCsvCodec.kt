@@ -288,10 +288,17 @@ object GenericCsvCodec {
         """(?:[T\s]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:\s*(?:AM|PM))?(?:\s*(?:Z|[+-]\d{2}:?\d{2}))?)$""",
         RegexOption.IGNORE_CASE
     )
-    private val CURRENCY_ALPHA_REGEX = Regex("^[A-Za-z]{3}$")
-    private val SLASH_OR_DASH_DATE_REGEX = Regex("""^(\d{1,2})([/-])(\d{1,2})\2(\d{4})$""")
+    private val OPENING_OR_CARRIED_BALANCE_PREFIXES = listOf(
+        "opening balance", "closing balance", "balance b f", "balance c f",
+        "brought forward", "carried forward", "balance brought forward",
+        "balance carried forward", "open balance", "close balance"
+    )
+    private val SEP_DIRECTIVE_REGEX = Regex("""^[ ]*sep=(,|;|\t|\\t|\|)[ \r]*$""", RegexOption.IGNORE_CASE)
+    private val SLASH_OR_DASH_DATE_REGEX = Regex("""^(\d{1,2})([/-])(\d{1,2})\2(\d{2}|\d{4})$""")
     private val ISO_DATE_PREFIX_REGEX = Regex("""^\d{4}-\d{1,2}-\d{1,2}$""")
+    private val COMPACT_YMD_REGEX = Regex("""^\d{8}$""")
     private val YMD_SLASH_REGEX = Regex("""^\d{4}/\d{1,2}/\d{1,2}$""")
+    private val DMY_DOT_REGEX = Regex("""^\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})$""")
     private val DMY_DOT_REGEX = Regex("""^\d{1,2}\.\d{1,2}\.\d{4}$""")
     private val ACCOUNTING_PARENS_REGEX = Regex("""^\((.+)\)$""")
     private val TRAILING_DR_CR_REGEX = Regex("""(?i)\s*(DR|CR)$""")
