@@ -1158,18 +1158,19 @@ object CsvDictionaries {
             }
         }
 
-        for (cue in THIRD_PARTY_SAVINGS_CUES) {
-            val cleanCue = normalizeText(cue)
-            if (cleanCue.isNotEmpty() && paddedCombined.contains(" $cleanCue ")) {
-                return SweepNarrationClassification(
-                    kind = SweepClassificationKind.POSSIBLE_INTERNAL_TRANSFER,
-                    matchedPhrase = cleanCue,
-                    message = "Description references savings/auto-save ('$cleanCue') — confirm whether this is an Internal Transfer."
-                )
-            }
-        }
-
         return SweepNarrationClassification(kind = SweepClassificationKind.NONE)
+    }
+
+    fun extractCounterpartyInfo(rawDescription: String): CounterpartyInfo? {
+        val trimmed = rawDescription.trim()
+        if (trimmed.isEmpty()) return null
+        val lower = trimmed.lowercase(Locale.ROOT)
+
+        var direction: TransferDirectionHint? = null
+        var remainder: String? = null
+
+        for (cue in OUTGOING_TRANSFER_CUES) {
+            if (lower.startsWith(cue)) {
     }
                 direction = TransferDirectionHint.OUTGOING
                 remainder = trimmed.substring(cue.length).trim()
