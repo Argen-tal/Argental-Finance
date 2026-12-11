@@ -91,7 +91,8 @@ object CsvRfc4180Parser {
 
         var state = State.START_OF_FIELD
         var rowStartIndex = 0
-        var rowNumber = 1
+        var physicalLineNumber = 1
+        var recordStartLineNumber = 1
         var index = 0
         val length = input.length
 
@@ -100,13 +101,12 @@ object CsvRfc4180Parser {
             currentField.setLength(0)
             parsedRows.add(
                 CsvParsedRecord(
-                    rowNumber = rowNumber,
+                    rowNumber = recordStartLineNumber,
                     fields = currentRowFields.toList(),
                     rawRowText = input.substring(rowStartIndex, rowEndExclusive)
                 )
             )
             currentRowFields.clear()
-            rowNumber++
         }
 
         while (index < length && parsedRows.size < maxRecords) {
@@ -125,18 +125,22 @@ object CsvRfc4180Parser {
                         }
                         '\r' -> {
                             finishCurrentRow(index)
+                            physicalLineNumber++
                             if (index + 1 < length && input[index + 1] == '\n') {
                                 index += 2
                             } else {
                                 index++
                             }
                             rowStartIndex = index
+                            recordStartLineNumber = physicalLineNumber
                             state = State.START_OF_FIELD
                         }
                         '\n' -> {
                             finishCurrentRow(index)
+                            physicalLineNumber++
                             index++
                             rowStartIndex = index
+                            recordStartLineNumber = physicalLineNumber
                             state = State.START_OF_FIELD
                         }
                         else -> {
@@ -151,7 +155,7 @@ object CsvRfc4180Parser {
                     when (ch) {
                         '"' -> {
                             return CsvRawParseResult.Failure(
-                                "Unexpected quote inside unquoted field at row $rowNumber, column ${currentRowFields.size + 1}."
+                                "Unexpected quote inside unquoted field at row $recordStartLineNumber, column ${currentRowFields.size + 1}."
                             )
                         }
                         delimiter -> {
@@ -162,18 +166,22 @@ object CsvRfc4180Parser {
                         }
                         '\r' -> {
                             finishCurrentRow(index)
+                            physicalLineNumber++
                             if (index + 1 < length && input[index + 1] == '\n') {
                                 index += 2
                             } else {
                                 index++
                             }
                             rowStartIndex = index
+                            recordStartLineNumber = physicalLineNumber
                             state = State.START_OF_FIELD
                         }
                         '\n' -> {
                             finishCurrentRow(index)
+                            physicalLineNumber++
                             index++
                             rowStartIndex = index
+                            recordStartLineNumber = physicalLineNumber
                             state = State.START_OF_FIELD
                         }
                         else -> {
@@ -193,6 +201,9 @@ object CsvRfc4180Parser {
                             index++
                         }
                     } else {
+                        if (ch == '\n' || (ch == '\r' && (index + 1 >= length || input[index + 1] != '\n'))) {
+                            physicalLineNumber++
+                        }
                         currentField.append(ch)
                         index++
                     }
@@ -208,23 +219,27 @@ object CsvRfc4180Parser {
                         }
                         '\r' -> {
                             finishCurrentRow(index)
+                            physicalLineNumber++
                             if (index + 1 < length && input[index + 1] == '\n') {
                                 index += 2
                             } else {
                                 index++
                             }
                             rowStartIndex = index
+                            recordStartLineNumber = physicalLineNumber
                             state = State.START_OF_FIELD
                         }
                         '\n' -> {
                             finishCurrentRow(index)
+                            physicalLineNumber++
                             index++
                             rowStartIndex = index
+                            recordStartLineNumber = physicalLineNumber
                             state = State.START_OF_FIELD
                         }
                         else -> {
                             return CsvRawParseResult.Failure(
-                                "Unexpected character '$ch' after closing quote at row $rowNumber, column ${currentRowFields.size + 1}."
+                                "Unexpected character '$ch' after closing quote at row $recordStartLineNumber, column ${currentRowFields.size + 1}."
                             )
                         }
                     }
@@ -235,7 +250,7 @@ object CsvRfc4180Parser {
         if (parsedRows.size < maxRecords) {
             if (state == State.IN_QUOTED_FIELD) {
                 return CsvRawParseResult.Failure(
-                    "Unclosed quoted field starting before end of file (row $rowNumber, column ${currentRowFields.size + 1})."
+                    "Unclosed quoted field starting before end of file (row $recordStartLineNumber, column ${currentRowFields.size + 1})."
                 )
             }
 
