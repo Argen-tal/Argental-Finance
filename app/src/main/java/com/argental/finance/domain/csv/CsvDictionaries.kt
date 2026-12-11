@@ -388,7 +388,7 @@ object CsvDictionaries {
             "value date", "val date", "clearing date", "cleared date", "avail date",
             "available date", "maturity date", "interest date", "fecha valor",
             "fecha de valor", "date valeur", "date de valeur", "wertstellung",
-            "wertstellungsdatum", "valuta", "valutadatum", "data valuta",
+            "wertstellungsdatum", "valutadatum", "data valuta",
             "data valor", "rentedatum", "valordato", "waluta data"
         )
         putCross(
@@ -817,19 +817,6 @@ object CsvDictionaries {
         "sweep to savings"
     )
 
-    val THIRD_PARTY_SAVINGS_CUES: List<String> = listOf(
-        "piggyvest",
-        "cowrywise",
-        "safelock",
-        "flex naira",
-        "target savings",
-        "stash transfer",
-        "vault transfer",
-        "pocket transfer",
-        "autosave",
-        "auto save"
-    )
-
     val VERIFIED_PROVIDER_PHRASE_RULES: List<VerifiedProviderPhraseRule> = listOf(
         VerifiedProviderPhraseRule(
             format = VerifiedStatementFormat.OPAY_WALLET_NGN_V1,
@@ -1184,17 +1171,6 @@ object CsvDictionaries {
 
         return SweepNarrationClassification(kind = SweepClassificationKind.NONE)
     }
-
-    fun extractCounterpartyInfo(rawDescription: String): CounterpartyInfo? {
-        val trimmed = rawDescription.trim()
-        if (trimmed.isEmpty()) return null
-        val lower = trimmed.lowercase(Locale.ROOT)
-
-        var direction: TransferDirectionHint? = null
-        var remainder: String? = null
-
-        for (cue in OUTGOING_TRANSFER_CUES) {
-            if (lower.startsWith(cue)) {
                 direction = TransferDirectionHint.OUTGOING
                 remainder = trimmed.substring(cue.length).trim()
                 break
