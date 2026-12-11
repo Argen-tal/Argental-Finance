@@ -818,7 +818,8 @@ class CsvImportExportViewModel @Inject constructor(
     fun revalidateCurrentBatch() {
         val batchId = uiState.value.selectedStagingBatch?.id ?: return
         viewModelScope.launch {
-            controls.update { it.copy(isBusy = true) }\n            try {
+            controls.update { it.copy(isBusy = true) }
+            try {
                 when (val result = csvImportExportRepository.revalidateStagingBatch(batchId)) {
                     is CsvActionResult.Success -> controls.update {
                         it.copy(isBusy = false, feedbackMessage = "Revalidated rows against current accounts and ledger.")
