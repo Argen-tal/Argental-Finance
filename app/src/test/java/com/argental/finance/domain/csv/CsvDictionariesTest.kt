@@ -140,7 +140,7 @@ class CsvDictionariesTest {
         val ambiguousEval = CsvDictionaries.evaluateOwnAccountMatch(
             institutionName = gtbInfo?.institutionName,
             counterpartyName = gtbInfo?.counterpartyName,
-            ownNameQuality = OwnNameMatchQuality.EXACT_FULL_NAME,
+            ownNameQuality = OwnNameMatchQuality.EXACT,
             excludedAccountId = opay.id,
             activeAccounts = listOf(opay, gtb1, gtb2)
         )
